@@ -20,7 +20,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const [indexBots, setIndexBots] = useState<FreeBot[]>([]);
     const [indexLoading, setIndexLoading] = useState(true);
     const [indexError, setIndexError] = useState('');
-    const [page, setPage] = useState(1);
+    const [visibleCount, setVisibleCount] = useState(24);
     const [pendingImport, setPendingImport] = useState<{ bot: FreeBot; xmlText: string } | null>(null);
 
     useEffect(() => {
@@ -56,8 +56,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         return matchesFilter && matchesSearch;
     }), [allBots, filter, search]);
     const pageSize = 24;
-    const totalPages = Math.max(1, Math.ceil(filteredBots.length / pageSize));
-    const visibleBots = filteredBots.slice((page - 1) * pageSize, page * pageSize);
+    const visibleBots = filteredBots.slice(0, visibleCount);
 
     const waitForWorkspace = async (timeoutMs = 8000): Promise<{ blockly: any; workspace: any }> => {
         const started = Date.now();
@@ -210,12 +209,12 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                     aria-label='Search free bots'
                     placeholder='Search bot name or source…'
                     value={search}
-                    onChange={event => { setSearch(event.target.value); setPage(1); }}
+                    onChange={event => { setSearch(event.target.value); setVisibleCount(24); }}
                 />
                 <div className='free-bots__filters' role='group' aria-label='Filter bots'>
-                    <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setPage(1); }}>All bots</button>
-                    <button className={filter === 'reviewed' ? 'active' : ''} onClick={() => { setFilter('reviewed'); setPage(1); }}>Source inspected</button>
-                    <button className={filter === 'pending' ? 'active' : ''} onClick={() => { setFilter('pending'); setPage(1); }}>Review pending</button>
+                    <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setVisibleCount(24); }}>All bots</button>
+                    <button className={filter === 'reviewed' ? 'active' : ''} onClick={() => { setFilter('reviewed'); setVisibleCount(24); }}>Source inspected</button>
+                    <button className={filter === 'pending' ? 'active' : ''} onClick={() => { setFilter('pending'); setVisibleCount(24); }}>Review pending</button>
                 </div>
             </div>
 
@@ -256,12 +255,15 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 {!visibleBots.length && <div className='free-bots__empty'>No bots match that search.</div>}
             </section>
             <div className='free-bots__pagination'>
-                <span>Showing {filteredBots.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredBots.length)} of {filteredBots.length.toLocaleString()}</span>
-                <div>
-                    <button disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>Previous</button>
-                    <span>Page {page} / {totalPages}</span>
-                    <button disabled={page >= totalPages} onClick={() => setPage(value => Math.min(totalPages, value + 1))}>Next</button>
-                </div>
+                <span>Showing {Math.min(visibleBots.length, filteredBots.length).toLocaleString()} of {filteredBots.length.toLocaleString()} bots</span>
+                {visibleBots.length < filteredBots.length && (
+                    <button
+                        className='free-bots__load-more'
+                        onClick={() => setVisibleCount(value => Math.min(value + pageSize, filteredBots.length))}
+                    >
+                        Show next {Math.min(pageSize, filteredBots.length - visibleBots.length)} bots
+                    </button>
+                )}
             </div>
         </main>
         </>
