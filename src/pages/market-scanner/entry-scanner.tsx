@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 declare global {
     interface Window {
@@ -38,7 +38,7 @@ const EntryScanner = () => {
     const [feedStatus, setFeedStatus] = useState('Connecting to live tick feed…');
     const [input, setInput] = useState('');
     const [sound, setSound] = useState(true);
-    const [messages, setMessages] = useState<Message[]>([
+    const windowRef = useRef(windowN);\n    const filterRef = useRef(filter);\n    const soundRef = useRef(sound);\n    windowRef.current = windowN;\n    filterRef.current = filter;\n    soundRef.current = sound;\n    const [messages, setMessages] = useState<Message[]>([
         { role: 'assistant', text: 'Entry Scanner is ready. Ask me to scan, choose a tick window, or filter a rule such as Over 3 or Under 7. I only report conditions calculated from the live Volatility tick feed.' },
     ]);
 
@@ -60,7 +60,7 @@ const EntryScanner = () => {
                     const next = result.list.filter(item => filter === 'ALL' || item.rule.id === filter);
                     const keys = new Set(next.map(item => item.key));
                     const newlyQualified = next.filter(item => !previous.has(item.key));
-                    if (sound && previous.size && newlyQualified.length) {
+                    if (soundRef.current && previous.size && newlyQualified.length) {
                         try {
                             const AudioCtor = window.AudioContext || (window as any).webkitAudioContext;
                             const audio = new AudioCtor();
@@ -89,7 +89,7 @@ const EntryScanner = () => {
         };
         start();
         return () => { active = false; if (timer) clearInterval(timer); };
-    }, [windowN, filter, sound]);
+    }, []);
 
     const ruleOptions = useMemo(() => window.ScannerLogic?.RULES || [], [loaded]);
     const submit = () => {
