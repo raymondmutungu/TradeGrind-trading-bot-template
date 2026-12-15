@@ -458,3 +458,15 @@
         margin-inline-start: 0.4rem;
     }
 }
+
+
+/* TradeGrind account-aware dashboard greeting. */
+.tab__dashboard {
+    &__header {
+        .tradegrind-greeting {
+            margin: 0 0 0.8rem;
+            color: var(--text-general);
+            letter-spacing: 0.01em;
+        }
+    }
+}
