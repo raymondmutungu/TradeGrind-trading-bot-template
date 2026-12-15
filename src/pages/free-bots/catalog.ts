@@ -18,6 +18,7 @@ export type FreeBot = {
     licenseLabel?: string;
     riskGrade?: 'A' | 'B' | 'C' | 'D';
     demoTestStatus: 'not-tested';
+    loadTestStatus?: 'loaded' | 'pending';
 };
 
 export const FEATURED_BOTS: FreeBot[] = [
