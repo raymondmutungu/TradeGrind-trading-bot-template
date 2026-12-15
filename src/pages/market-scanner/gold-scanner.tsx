@@ -37,12 +37,27 @@ const loadScript = (src: string) =>
 const installTradeClient = () => {
     let serial = Promise.resolve();
     const send = async (request: Record<string, unknown>): Promise<any> => {
-        const api = api_base.api;
+        const api = api_base.api as any;
         if (!api || api.connection.readyState !== 1 || !api_base.is_authorized) {
             throw new Error('Your Deriv connection is not ready. Reconnect your account.');
         }
-        // The DBot API wrapper returns a promise at runtime; its legacy type is void.
-        return await (api.send(request) as unknown as Promise<any>);
+
+        // DerivAPIBasic.send() is fire-and-forget (void). Use its request methods,
+        // which resolve with the matching response and avoid racing shared socket messages.
+        const requestKey = Object.keys(request).find(key => key !== 'subscribe');
+        const methodByRequest: Record<string, string> = {
+            proposal: 'proposal',
+            buy: 'buy',
+            proposal_open_contract: 'proposalOpenContract',
+            forget: 'forget',
+        };
+        const method = requestKey ? methodByRequest[requestKey] : undefined;
+        if (!method || typeof api[method] !== 'function') {
+            throw new Error(`Deriv API method unavailable for request: ${requestKey || 'unknown'}`);
+        }
+        const response = await api[method](request);
+        if (response?.error) throw new Error(response.error.message || 'Deriv request failed.');
+        return response;
     };
 
     const account = async () => {
@@ -102,6 +117,7 @@ const installTradeClient = () => {
             }
 
             let contractId: number | string | null = null;
+            let purchaseAccepted = false;
             let settled = false;
             let resolveSettlement: ((value: any) => void) | undefined;
             const settlement = new Promise(resolve => { resolveSettlement = resolve; });
@@ -128,7 +144,8 @@ const installTradeClient = () => {
                 const buyResponse = await send({ buy: proposal.id, price: proposal.ask_price });
                 if (buyResponse?.error) throw new Error(buyResponse.error.message || 'Deriv purchase failed.');
                 contractId = buyResponse?.buy?.contract_id;
-                if (!contractId) throw new Error('Deriv did not return a contract ID.');
+                if (!contractId) throw new Error('Deriv did not return a contract ID. The purchase response was incomplete; check your Deriv statement before retrying.');
+                purchaseAccepted = true;
                 timeout = setTimeout(() => finish({ timed_out: true }), 120000);
                 assertSameAccount();
                 const subscriptionResponse = await send({ proposal_open_contract: 1, contract_id: contractId, subscribe: 1 });
@@ -155,6 +172,9 @@ const installTradeClient = () => {
                 listener?.unsubscribe();
                 // Never use forget_all on the shared DBot socket: it can cancel DBot's own contract stream.
                 // Only forget this scanner's exact subscription if Deriv returned its ID.
+                if (purchaseAccepted) {
+                    throw new Error(`Contract ${contractId} may already be open, but TradeGrind could not confirm settlement tracking. Check your Deriv statement before restarting. Original error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
                 throw error;
             }
         };
