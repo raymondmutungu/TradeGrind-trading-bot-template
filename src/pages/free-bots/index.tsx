@@ -86,6 +86,17 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 throw new Error('This XML does not contain a Deriv DBot trade workspace.');
             }
 
+            const readField = (name: string) => parsed.querySelector('field[name="' + name + '"]')?.textContent?.trim() || '';
+            const sourceMarket = readField('MARKET_LIST').toLowerCase();
+            const sourceSymbol = readField('SYMBOL_LIST').toUpperCase();
+            const sourceContract = readField('TRADETYPECAT_LIST').toLowerCase();
+            if (/forex|stock|equity|commodity|crypto/.test(sourceMarket) || /^FRX/.test(sourceSymbol) || /^[A-Z]{6}$/.test(sourceSymbol)) {
+                throw new Error('This original bot is configured for a forex, stock or other non-synthetic market. TradeGrind Free Bots is limited to Deriv binary bots for synthetic indices.');
+            }
+            if (sourceContract.includes('multiplier')) {
+                throw new Error('This source is a multipliers bot, not a binary-options DBot strategy, so it cannot be loaded in this Free Bots workspace.');
+            }
+
             const blocklyBeforeSwitch = (window as any).Blockly || (globalThis as any).Blockly;
             const workspaceBeforeSwitch = blocklyBeforeSwitch?.derivWorkspace;
             const existingBlocks = workspaceBeforeSwitch?.getAllBlocks?.(false)?.length || 0;
