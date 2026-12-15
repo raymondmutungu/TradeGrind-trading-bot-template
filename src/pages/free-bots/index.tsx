@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
+import { save_types } from '@/external/bot-skeleton/constants/save-type';
+import { load as loadDbotXml } from '@/external/bot-skeleton/scratch/utils';
 import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
 import { parseOrstacIndex } from './github-sources';
 import { EXTERNAL_GITHUB_BOTS } from './external-manifest';
@@ -90,23 +92,46 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     };
 
     const importOriginalBot = async (bot: FreeBot, xmlText: string) => {
-        const xmlDom = validateBotXml(bot, xmlText);
+        validateBotXml(bot, xmlText);
         handleTabChange(DBOT_TABS.BOT_BUILDER);
         const active = await waitForWorkspace();
-        const xmlApi = active.blockly?.Xml || active.blockly?.utils?.xml;
-        if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
-            xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
-        } else if (typeof xmlApi?.domToWorkspace === 'function') {
-            active.workspace.clear();
-            xmlApi.domToWorkspace(xmlDom, active.workspace);
-        } else {
-            throw new Error('This DBot version does not expose a supported Blockly XML import method.');
+        const parsed = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        const legacyConvertibleTypes = new Set([
+            'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
+            'rsi', 'rsia', 'sma', 'smaa', 'text_join', 'trade', 'tradeOptions',
+        ]);
+        const sourceTypes = Array.from(parsed.querySelectorAll('block[type], shadow[type]'))
+            .map(node => node.getAttribute('type') || '')
+            .filter(Boolean);
+        const unsupportedTypes = Array.from(new Set(sourceTypes)).filter(type =>
+            !active.blockly.Blocks?.[type] && !legacyConvertibleTypes.has(type)
+        );
+        if (unsupportedTypes.length) {
+            throw new Error('This original bot uses Blockly blocks not supported by the current Deriv DBot engine: ' + unsupportedTypes.join(', ') + '. Its strategy has not been changed or partially loaded.');
         }
 
+        const result = await loadDbotXml({
+            block_string: xmlText,
+            file_name: bot.name.replace(/\\.xml$/i, ''),
+            workspace: active.workspace,
+            from: save_types.UNSAVED,
+            drop_event: null,
+            strategy_id: null,
+            showIncompatibleStrategyDialog: null,
+            show_snackbar: false,
+        });
+        if (result?.error) throw new Error(result.error);
+
+        const loadedBlocks = active.workspace.getAllBlocks(false);
+        const hasTradeDefinition = loadedBlocks.some((block: any) => block.type === 'trade_definition');
+        const hasPurchase = loadedBlocks.some((block: any) => block.type === 'purchase');
+        if (!loadedBlocks.length || !hasTradeDefinition || !hasPurchase) {
+            throw new Error('Deriv DBot did not create a complete trade workspace from this source. The bot has not been marked as compatible.');
+        }
         active.workspace.render?.();
         active.workspace.resizeContents?.();
         window.dispatchEvent(new Event('resize'));
-        setMessage('Original bot loaded in Bot Builder. Review the blocks and settings, then press DBot Run when ready. Stop before editing; any open contract must settle. Demo-test first.');
+        setMessage('Original bot loaded through Deriv’s native compatibility importer. Review its blocks and settings, then press DBot Run when ready. Demo-test first.');
     };
 
     const loadBot = async (bot: FreeBot) => {
