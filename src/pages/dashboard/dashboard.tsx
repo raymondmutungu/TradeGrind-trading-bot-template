@@ -68,8 +68,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                     {`${timeGreeting}, ${activeLoginid} 👋`}
                                 </Text>
                             )}
-                            {!has_dashboard_strategies && (
-                                <Text
+                            <Text
                                     className='title'
                                     as='h2'
                                     color='prominent'
@@ -78,8 +77,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                     weight='bold'
                                 >
                                     {localize('Welcome to TradeGrind')}
-                                </Text>
-                            )}
+                            </Text>
                             <Text
                                 as='p'
                                 color='prominent'
