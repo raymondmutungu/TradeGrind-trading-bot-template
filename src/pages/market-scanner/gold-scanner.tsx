@@ -37,27 +37,13 @@ const loadScript = (src: string) =>
 const installTradeClient = () => {
     let serial = Promise.resolve();
     const send = async (request: Record<string, unknown>): Promise<any> => {
-        const api = api_base.api as any;
+        const api = api_base.api;
         if (!api || api.connection.readyState !== 1 || !api_base.is_authorized) {
             throw new Error('Your Deriv connection is not ready. Reconnect your account.');
         }
-
-        // DerivAPIBasic.send() is fire-and-forget (void). Use its request methods,
-        // which resolve with the matching response and avoid racing shared socket messages.
-        const requestKey = Object.keys(request).find(key => key !== 'subscribe');
-        const methodByRequest: Record<string, string> = {
-            proposal: 'proposal',
-            buy: 'buy',
-            proposal_open_contract: 'proposalOpenContract',
-            forget: 'forget',
-        };
-        const method = requestKey ? methodByRequest[requestKey] : undefined;
-        if (!method || typeof api[method] !== 'function') {
-            throw new Error(`Deriv API method unavailable for request: ${requestKey || 'unknown'}`);
-        }
-        const response = await api[method](request);
-        if (response?.error) throw new Error(response.error.message || 'Deriv request failed.');
-        return response;
+        // DerivAPIBasic.send returns the matching response promise at runtime.
+        // The legacy APIBase TypeScript interface incorrectly declares it as void.
+        return await (api.send(request) as unknown as Promise<any>);
     };
 
     const account = async () => {
