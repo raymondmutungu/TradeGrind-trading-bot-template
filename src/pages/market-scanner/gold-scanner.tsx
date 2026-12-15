@@ -217,6 +217,7 @@ const GoldScanner = () => {
                     const host = engineHost.current;
                     if (!widget || !host) return false;
                     host.appendChild(widget);
+                    widget.style.removeProperty('display');
                     ['position','inset','left','top','width','max-width','max-height','z-index','margin'].forEach((key) => {
                         const values: Record<string, string> = { position: 'relative', inset: 'auto', left: 'auto', top: 'auto', width: '100%', 'max-width': '100%', 'max-height': 'none', 'z-index': '1', margin: '0' };
                         widget.style.setProperty(key, values[key], 'important');
