@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { save_types } from '@/external/bot-skeleton/constants/save-type';
@@ -21,6 +21,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const [indexLoading, setIndexLoading] = useState(true);
     const [indexError, setIndexError] = useState('');
     const [visibleCount, setVisibleCount] = useState(24);
+    const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
     const [pendingImport, setPendingImport] = useState<{ bot: FreeBot; xmlText: string } | null>(null);
 
     useEffect(() => {
@@ -57,6 +58,19 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     }), [allBots, filter, search]);
     const pageSize = 24;
     const visibleBots = filteredBots.slice(0, visibleCount);
+
+    useEffect(() => {
+        const sentinel = loadMoreSentinelRef.current;
+        if (!sentinel || visibleCount >= filteredBots.length || typeof IntersectionObserver === 'undefined') return;
+        const scrollRoot = document.querySelector('.dc-tabs__content--main__tabs');
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                setVisibleCount(current => Math.min(current + pageSize, filteredBots.length));
+            }
+        }, { root: scrollRoot, rootMargin: '600px 0px' });
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [visibleCount, filteredBots.length]);
 
     const waitForWorkspace = async (timeoutMs = 8000): Promise<{ blockly: any; workspace: any }> => {
         const started = Date.now();
@@ -254,6 +268,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 ))}
                 {!visibleBots.length && <div className='free-bots__empty'>No bots match that search.</div>}
             </section>
+            <div ref={loadMoreSentinelRef} className='free-bots__load-sentinel' aria-hidden='true' />
             <div className='free-bots__pagination'>
                 <span>Showing {Math.min(visibleBots.length, filteredBots.length).toLocaleString()} of {filteredBots.length.toLocaleString()} bots</span>
                 {visibleBots.length < filteredBots.length && (
