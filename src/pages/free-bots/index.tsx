@@ -127,26 +127,45 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const sourceTypes = Array.from(sourceDom.querySelectorAll('block[type], shadow[type]'))
             .map(node => node.getAttribute('type') || '')
             .filter(Boolean);
-        const legacyConvertedTypes = new Set([
-            'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
-            'rsi', 'rsia', 'sma', 'smaa', 'text_join', 'trade', 'tradeOptions',
-        ]);
+        // Deriv's converter renames legacy block types. Verify the converted output
+        // contains every source block's mapped replacement; never exempt a legacy type
+        // merely because it is known to the converter.
+        const legacyTypeTargets: Record<string, string> = {
+            bb: 'bb_statement',
+            bba: 'bba_statement',
+            ema: 'ema_statement',
+            emaa: 'emaa_statement',
+            lists_create_with: 'lists_create_with',
+            macda: 'macda_statement',
+            market: 'trade_definition_tradeoptions',
+            rsi: 'rsi_statement',
+            rsia: 'rsia_statement',
+            sma: 'sma_statement',
+            smaa: 'smaa_statement',
+            text_join: 'text_join',
+            trade: 'trade_definition',
+            tradeOptions: 'trade_definition_tradeoptions',
+        };
 
         // Use Deriv's own legacy converter once, before the user's workspace is touched.
         // Passing the converted is_dbot XML to load() prevents a second conversion pass.
         const convertedDom = new BlockConversion().convertStrategy(sourceDom.documentElement, null);
-        const convertedTypes = new Set(
-            Array.from(convertedDom.querySelectorAll('block[type], shadow[type]'))
-                .map(node => node.getAttribute('type') || '')
-                .filter(Boolean)
-        );
-
-        const lostSourceTypes = Array.from(new Set(sourceTypes)).filter(type =>
-            !legacyConvertedTypes.has(type) && !convertedTypes.has(type)
-        );
+        const convertedCounts = new Map<string, number>();
+        Array.from(convertedDom.querySelectorAll('block[type], shadow[type]')).forEach(node => {
+            const type = node.getAttribute('type') || '';
+            convertedCounts.set(type, (convertedCounts.get(type) || 0) + 1);
+        });
+        const expectedCounts = new Map<string, number>();
+        sourceTypes.forEach(sourceType => {
+            const targetType = legacyTypeTargets[sourceType] || sourceType;
+            expectedCounts.set(targetType, (expectedCounts.get(targetType) || 0) + 1);
+        });
+        const lostSourceTypes = Array.from(expectedCounts.entries())
+            .filter(([type, count]) => (convertedCounts.get(type) || 0) < count)
+            .map(([type, count]) => type + ' (expected ' + count + ', found ' + (convertedCounts.get(type) || 0) + ')');
         if (lostSourceTypes.length) {
             throw new Error(
-                'Deriv’s compatibility converter could not preserve these original strategy blocks: ' +
+                'Deriv’s compatibility converter did not preserve every original strategy block: ' +
                 lostSourceTypes.join(', ') +
                 '. The bot has not been loaded, so its strategy is not silently changed.'
             );
