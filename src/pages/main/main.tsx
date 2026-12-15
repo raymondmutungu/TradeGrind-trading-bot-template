@@ -45,6 +45,7 @@ import './main.scss';
 
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
 const Tutorial = lazy(() => import('../tutorials'));
+const VolatilityScanner = lazy(() => import('../market-scanner/volatility-scanner'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
@@ -401,6 +402,23 @@ const AppWrapper = observer(() => {
                                 }
                                 id='id-bot-builder'
                             />
+                            <div
+                                label={
+                                    <>
+                                        <LabelPairedChartLineCaptionRegularIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
+                                        <Localize i18n_default_text='Volatility Scanner' />
+                                    </>
+                                }
+                                id='id-market-scanner'
+                            >
+                                <Suspense fallback={<ChunkLoader message={localize('Loading original scanner...')} />}>
+                                    <VolatilityScanner />
+                                </Suspense>
+                            </div>
                             <div
                                 label={
                                     <>
