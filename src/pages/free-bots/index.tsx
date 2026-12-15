@@ -214,7 +214,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             </header>
 
             <div className='free-bots__notice'>
-                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems. Only source-inspected entries have had their XML structure reviewed; none is marked demo-tested yet.
+                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems. Import verification and Demo execution are tracked separately. A successful import does not mean the bot has been Demo-run or its strategy is profitable.
                 Inspect the blocks, stake progression and stop conditions. Test on Demo before considering any real account.
             </div>
 
@@ -251,7 +251,8 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                             <div><dt>Market</dt><dd>{bot.market}</dd></div>
                             <div><dt>Configured symbol</dt><dd>{bot.symbol}</dd></div>
                             <div><dt>License</dt><dd>{bot.licenseLabel || 'See source repository'}</dd></div>
-                            <div><dt>Demo test</dt><dd>Not tested yet</dd></div>
+                            <div><dt>Import test</dt><dd>{bot.loadTestStatus === 'loaded' ? 'Loaded in Bot Builder' : 'Not tested yet'}</dd></div>
+                            <div><dt>Demo execution</dt><dd>Not tested</dd></div>
                             {bot.riskGrade && <div><dt>ORSTAC risk grade</dt><dd>{bot.riskGrade}</dd></div>}
                         </dl>
                         <div className='free-bots__actions'>
