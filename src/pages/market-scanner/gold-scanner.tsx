@@ -93,37 +93,41 @@ const installTradeClient = () => {
                 throw new Error('Deriv did not return a valid proposal.');
             }
 
-            const listener = api_base.api!.onMessage().subscribe((message: any) => {
+            let contractId: number | string | null = null;
+            let settled = false;
+            let resolveSettlement: ((value: any) => void) | undefined;
+            const settlement = new Promise(resolve => { resolveSettlement = resolve; });
+            let timeout: ReturnType<typeof setTimeout> | undefined;
+            let listener: { unsubscribe: () => void } | undefined;
+            const finish = (contract: any) => {
+                if (settled) return;
+                settled = true;
+                if (timeout) clearTimeout(timeout);
+                listener?.unsubscribe();
+                resolveSettlement?.(contract);
+            };
+            listener = api_base.api!.onMessage().subscribe((message: any) => {
                 const data = message?.data || message;
                 const contract = data?.proposal_open_contract;
                 if (data?.msg_type === 'proposal_open_contract' && contract?.contract_id === contractId && contract.is_sold) {
                     finish(contract);
                 }
             });
-            let contractId: number | string | null = null;
-            let settled = false;
-            let resolveSettlement: ((value: any) => void) | undefined;
-            const settlement = new Promise(resolve => { resolveSettlement = resolve; });
-            let timeout: ReturnType<typeof setTimeout> | undefined;
-            const finish = (contract: any) => {
-                if (settled) return;
-                settled = true;
-                if (timeout) clearTimeout(timeout);
-                listener.unsubscribe();
-                resolveSettlement?.(contract);
-            };
 
             try {
                 const buyResponse = await send({ buy: proposal.id, price: proposal.ask_price });
                 if (buyResponse?.error) throw new Error(buyResponse.error.message || 'Deriv purchase failed.');
                 contractId = buyResponse?.buy?.contract_id;
                 if (!contractId) throw new Error('Deriv did not return a contract ID.');
+                timeout = setTimeout(() => finish({ timed_out: true }), 120000);
                 const subscriptionResponse = await send({ proposal_open_contract: 1, contract_id: contractId, subscribe: 1 });
                 const initialContract = subscriptionResponse?.proposal_open_contract;
                 if (initialContract?.is_sold) finish(initialContract);
-                timeout = setTimeout(() => finish({ timed_out: true }), 120000);
                 const contract = await settlement;
                 if (contract?.timed_out) throw new Error('Trade settlement timed out. Check your Deriv statement before restarting.');
+                if (subscriptionResponse?.subscription?.id) {
+                    try { await send({ forget: subscriptionResponse.subscription.id }); } catch (_) { /* settlement already received */ }
+                }
                 const profit = Number(contract.profit) || 0;
                 return {
                     ok: true,
@@ -136,7 +140,7 @@ const installTradeClient = () => {
                     },
                 };
             } catch (error) {
-                listener.unsubscribe();
+                listener?.unsubscribe();
                 if (contractId) {
                     try { await send({ forget_all: 'proposal_open_contract' }); } catch (_) { /* preserve original error */ }
                 }
