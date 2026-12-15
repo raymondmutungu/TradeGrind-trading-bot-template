@@ -301,7 +301,13 @@ export default class DashboardStore implements IDashboardStore {
     };
 
     initInfoPanel() {
-        if (!localStorage.getItem('dbot_should_show_info')) this.is_info_panel_visible = true;
+        // Keep the desktop welcome/help panel available as part of the dashboard layout.
+        // On smaller screens, preserve the user's existing dismiss preference to avoid
+        // reopening the guide modal on every visit.
+        const is_desktop_view = typeof window !== 'undefined' && window.innerWidth >= 1024;
+        if (is_desktop_view || !localStorage.getItem('dbot_should_show_info')) {
+            this.is_info_panel_visible = true;
+        }
     }
 
     setTourActiveStep = (active_tour_step_number: number) => {
