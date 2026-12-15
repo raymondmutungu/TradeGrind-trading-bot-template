@@ -3,25 +3,25 @@ import { FreeBot } from './catalog';
 const RAW_ROOT = 'https://raw.githubusercontent.com/alanvito1/ORSTAC/master/Bots_XML/';
 const BLOB_ROOT = 'https://github.com/alanvito1/ORSTAC/blob/master/Bots_XML/';
 
-export const parseOrstacIndex = (markdown: string): FreeBot[] => {
-    const bots: FreeBot[] = [];
+// Use the full GitHub tree rather than the curated markdown index. The index
+// omits hundreds of XML files that are present in Bots_XML.
+export const parseOrstacTree = (payload: { tree?: Array<{ path?: string; type?: string }> }): FreeBot[] => {
+    if (!payload || !Array.isArray(payload.tree)) throw new Error('ORSTAC repository tree response is invalid.');
     const seen = new Set<string>();
-    const pattern = /^\s*-\s+\[(?:\*\*)?(.+?)(?:\*\*)?\]\((\.\.\/Bots_XML\/[^)]+\.xml)\)\s*$/gm;
-    let match: RegExpExecArray | null;
-
-    while ((match = pattern.exec(markdown)) !== null) {
-        const name = match[1].replace(/^\*\*|\*\*$/g, '').trim();
-        const relative = match[2].replace(/^\.\.\/Bots_XML\//, '');
-        let decoded = relative;
-        try { decoded = decodeURIComponent(relative); } catch { /* preserve published path */ }
-        if (/forex|\bfx\b|usd[_ -]?jpy|eur[_ -]?usd/i.test(name)) continue;
+    const bots: FreeBot[] = [];
+    payload.tree.forEach(entry => {
+        const path = entry.path || '';
+        if (entry.type !== 'blob' || !path.startsWith('Bots_XML/') || !/\.xml$/i.test(path)) return;
+        const decoded = path.slice('Bots_XML/'.length);
+        const name = decoded.split('/').pop() || decoded;
+        if (/forex|\bfx\b|usd[_ -]?jpy|eur[_ -]?usd/i.test(name)) return;
         const key = decoded.toLowerCase();
-        if (seen.has(key)) continue;
+        if (seen.has(key)) return;
         seen.add(key);
         const encoded = decoded.split('/').map(encodeURIComponent).join('/');
         bots.push({
-            id: 'orstac-index-' + key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-            name,
+            id: 'orstac-' + encodeURIComponent(decoded).toLowerCase(),
+            name: name.replace(/\.xml$/i, ''),
             creator: 'ORSTAC public collection',
             repository: 'alanvito1/ORSTAC',
             sourceUrl: BLOB_ROOT + encoded,
@@ -29,11 +29,11 @@ export const parseOrstacIndex = (markdown: string): FreeBot[] => {
             market: 'Inspect original XML',
             contract: 'Inspect after loading',
             symbol: 'Configured in original XML',
-            description: 'Original Deriv DBot XML from the MIT-licensed ORSTAC collection. Contract settings and stake progression have not yet been individually reviewed.',
+            description: 'Original Deriv DBot XML from the MIT-licensed ORSTAC collection. Contract settings, block compatibility and stake progression have not yet been individually reviewed.',
             sourceStatus: 'source-found-review-pending',
             demoTestStatus: 'not-tested',
             licenseLabel: 'MIT',
         });
-    }
+    });
     return bots;
 };
