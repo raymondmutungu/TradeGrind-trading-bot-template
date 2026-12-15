@@ -183,8 +183,12 @@ export const load = async ({
     } catch (e) {
         return showInvalidStrategyError();
     }
-    const blockConversion = new BlockConversion();
-    xml = blockConversion.convertStrategy(xml, showIncompatibleStrategyDialog);
+    // Native DBot XML is already compatible. Do not allocate a virtual Blockly
+    // conversion workspace for a strategy that requires no legacy conversion.
+    if (!(xml.hasAttribute('is_dbot') && xml.getAttribute('is_dbot') === 'true')) {
+        const blockConversion = new BlockConversion();
+        xml = blockConversion.convertStrategy(xml, showIncompatibleStrategyDialog);
+    }
     const blockly_xml = xml.querySelectorAll('block');
 
     // Check if there are any blocks in this strategy.
