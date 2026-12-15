@@ -112,8 +112,9 @@ def audit_file(path: Path, repo: str, supported: set[str]):
             stmt = next((x for x in list(parent or []) if localname(x.tag) == "statement" and x.get("name") == name), None)
             return stmt is not None and any(localname(x.tag) in ("block", "shadow") and x.get("type") == expected for x in stmt.iter())
         if repo == "raymondmutungu/Deriv-Trading-BotX" and path.name == "new dollar printer bot.xml":
-            print("DEBUG_DOLLARPRINTER", str(path), root.get("is_dbot"), before is not None,
-                  [(localname(x.tag), x.get("name"), x.get("type")) for x in before.iter()][:12] if before is not None else [])
+            print("DEBUG_DOLLARPRINTER", str(path), path.stat().st_size, root.get("is_dbot"),
+                  len(blocks), sorted({b.get("type") for b in blocks if b.get("type")})[:40],
+                  before is not None, ET.tostring(root, encoding="unicode")[:500])
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_market"):
             row["issues"].append("trade_definition -> TRADE_OPTIONS -> trade_definition_market is not connected")
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_tradetype"):
