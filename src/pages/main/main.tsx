@@ -46,6 +46,7 @@ import './main.scss';
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
 const Tutorial = lazy(() => import('../tutorials'));
 const VolatilityScanner = lazy(() => import('../market-scanner/volatility-scanner'));
+const GoldScanner = lazy(() => import('../market-scanner/gold-scanner'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
@@ -78,7 +79,7 @@ const AppWrapper = observer(() => {
     const { clear } = summary_card;
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'tutorial'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'gold_scanner', 'tutorial'];
     const { isDesktop } = useDevice();
     const location = useLocation();
     const navigate = useNavigate();
@@ -417,6 +418,14 @@ const AppWrapper = observer(() => {
                             >
                                 <Suspense fallback={<ChunkLoader message={localize('Loading original scanner...')} />}>
                                     <VolatilityScanner />
+                                </Suspense>
+                            </div>
+                            <div
+                                label={<Localize i18n_default_text='Gold Scanner' />}
+                                id='id-gold-scanner'
+                            >
+                                <Suspense fallback={<ChunkLoader message={localize('Loading Gold Scanner...')} />}>
+                                    <GoldScanner />
                                 </Suspense>
                             </div>
                             <div
