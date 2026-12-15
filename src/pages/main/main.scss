@@ -28,6 +28,17 @@
 }
 
 .main {
+    // Desktop navigation is rendered once in the TradeGrind header.
+    // Keep the native tab controls available on tablet/mobile, but hide
+    // their duplicate desktop row; the header buttons still drive active_tab.
+    @include desktop-screen {
+        &__container {
+            .dc-tabs__list {
+                display: none;
+            }
+        }
+    }
+
     display: flex;
     overflow: hidden;
     width: 100%;
