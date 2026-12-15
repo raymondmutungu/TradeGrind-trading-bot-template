@@ -48,6 +48,7 @@ const Tutorial = lazy(() => import('../tutorials'));
 const VolatilityScanner = lazy(() => import('../market-scanner/volatility-scanner'));
 const GoldScanner = lazy(() => import('../market-scanner/gold-scanner'));
 const EntryScanner = lazy(() => import('../market-scanner/entry-scanner'));
+const FreeBots = lazy(() => import('../free-bots'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
@@ -80,7 +81,7 @@ const AppWrapper = observer(() => {
     const { clear } = summary_card;
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'tutorial'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'tutorial', 'free_bots'];
     const [aiOpen, setAiOpen] = useState(false);
     const [aiMode, setAiMode] = useState<'entry' | 'pro' | null>(null);
     const { isDesktop } = useDevice();
@@ -414,6 +415,23 @@ const AppWrapper = observer(() => {
                                             width='24px'
                                             fill='var(--text-general)'
                                         />
+                                        <Localize i18n_default_text='Charts' />
+                                    </>
+                                }
+                                id='id-charts'
+                            >
+                                <Suspense fallback={<ChunkLoader message={localize('Loading charts...')} />}>
+                                    <ChartWrapper show_digits_stats={true} />
+                                </Suspense>
+                            </div>
+                            <div
+                                label={
+                                    <>
+                                        <LabelPairedChartLineCaptionRegularIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
                                         <Localize i18n_default_text='Volatility Scanner' />
                                     </>
                                 }
@@ -446,6 +464,23 @@ const AppWrapper = observer(() => {
                                         <Tutorial handleTabChange={handleTabChange} />
                                     </Suspense>
                                 </div>
+                            </div>
+                            <div
+                                label={
+                                    <>
+                                        <LabelPairedPuzzlePieceTwoCaptionBoldIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
+                                        <Localize i18n_default_text='Free Bots' />
+                                    </>
+                                }
+                                id='id-free-bots'
+                            >
+                                <Suspense fallback={<ChunkLoader message={localize('Loading community bots...')} />}>
+                                    <FreeBots handleTabChange={handleTabChange} />
+                                </Suspense>
                             </div>
                         </Tabs>
                         {!isDesktop && right_tab_shadow && <span className='tabs-shadow tabs-shadow--right' />}{' '}
