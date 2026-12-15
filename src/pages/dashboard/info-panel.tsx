@@ -23,15 +23,20 @@ const InfoPanel = observer(() => {
         setInfoPanelVisibility,
         setFaqTitle,
     } = dashboard;
-    const switchTab = (link: boolean, label: string, faq_id: string) => {
-        const tutorial_link = link ? setActiveTab(DBOT_TABS.TUTORIAL) : null;
-        const is_guide = label === 'Getting started' || label === 'Guide';
-        const tutorial_label = is_guide ? setActiveTabTutorial(0) : setActiveTabTutorial(1);
-        setFaqTitle(faq_id);
-        return {
-            tutorial_link,
-            tutorial_label,
-        };
+    const switchTab = (label: string, faq_id?: string) => {
+        // The welcome introduction is informational, not a navigation link.
+        if (label === 'Getting started' || label === 'Guide') {
+            setActiveTab(DBOT_TABS.TUTORIAL);
+            setActiveTabTutorial(0);
+            setFaqTitle('');
+            return;
+        }
+
+        if (label === 'Frequently asked questions' || label === 'FAQs') {
+            setActiveTab(DBOT_TABS.TUTORIAL);
+            setActiveTabTutorial(1);
+            setFaqTitle(faq_id ?? '');
+        }
     };
 
     const handleClose = () => {
@@ -50,9 +55,15 @@ const InfoPanel = observer(() => {
 
     const renderInfo = () => (
         <div className='db-info-panel'>
-            <div data-testid='close-icon' className='db-info-panel__close-action' onClick={handleClose}>
+            <button
+                type='button'
+                data-testid='close-icon'
+                className='db-info-panel__close-action'
+                onClick={handleClose}
+                aria-label='Close TradeGrind guide and FAQs'
+            >
                 <LegacyClose1pxIcon height='18px' width='18px' fill='var(--text-prominent)' />
-            </div>
+            </button>
 
             {SIDEBAR_INTRO().map(sidebar_item => {
                 const { label, content, link } = sidebar_item;
@@ -70,7 +81,7 @@ const InfoPanel = observer(() => {
                                 color='prominent'
                                 lineHeight='xl'
                                 as='p'
-                                onClick={() => switchTab(link, label, text.faq_id)}
+                                onClick={link ? () => switchTab(label, text.faq_id) : undefined}
                                 size={isDesktop ? 's' : 'xxs'}
                             >
                                 {text.data}
