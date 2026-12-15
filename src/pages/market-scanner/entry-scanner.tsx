@@ -147,7 +147,9 @@ const EntryScanner = () => {
                 </label>
                 <label style={{ fontSize: '12px' }}><input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> Sound alerts</label>
             </div>
-            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
+            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>
+            
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
                 {signals.map(item => (
                     <article key={item.key} style={{ padding: 13, borderRadius: 10, border: '1px solid rgba(0,214,143,.35)', background: 'rgba(0,214,143,.06)', animation: 'tgSignalGlow 2.4s infinite' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
