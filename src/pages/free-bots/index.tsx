@@ -13,8 +13,25 @@ type FreeBotsProps = {
     handleTabChange: (tabIndex: number) => void;
 };
 
+const botXmlCache = new Map<string, Promise<string>>();
+
+const fetchOriginalBotXml = (url: string): Promise<string> => {
+    const cached = botXmlCache.get(url);
+    if (cached) return cached;
+    const request = fetch(url)
+        .then(response => {
+            if (!response.ok) throw new Error('Original GitHub file returned HTTP ' + response.status + '.');
+            return response.text();
+        })
+        .catch(error => {
+            botXmlCache.delete(url);
+            throw error;
+        });
+    botXmlCache.set(url, request);
+    return request;
+};
+
 const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
-    const [filter, setFilter] = useState('all');
     const [search, setSearch] = useState('');
     const [loadingId, setLoadingId] = useState('');
     const [message, setMessage] = useState('');
@@ -49,14 +66,11 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     const allBots = useMemo(() => [...FEATURED_BOTS, ...indexBots], [indexBots]);
     const filteredBots = useMemo(() => allBots.filter(bot => {
-        const matchesFilter = filter === 'all'
-            || (filter === 'reviewed' && bot.sourceStatus === 'source-inspected')
-            || (filter === 'pending' && bot.sourceStatus === 'source-found-review-pending');
         const term = search.trim().toLowerCase();
         const matchesSearch = !term || [bot.name, bot.creator, bot.repository, bot.contract, bot.symbol]
             .some(value => value.toLowerCase().includes(term));
-        return matchesFilter && matchesSearch;
-    }), [allBots, filter, search]);
+        return matchesSearch;
+    }), [allBots, search]);
     const pageSize = 24;
     const visibleBots = filteredBots.slice(0, visibleCount);
 
@@ -264,11 +278,9 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     const loadBot = async (bot: FreeBot) => {
         setLoadingId(bot.id);
-        setMessage('Fetching the original XML for ' + bot.name + ' from ' + bot.repository + '…');
+        setMessage('Loading ' + bot.name + '…');
         try {
-            const response = await fetch(bot.rawUrl, { cache: 'no-store' });
-            if (!response.ok) throw new Error('Original GitHub file returned HTTP ' + response.status + '.');
-            const xmlText = await response.text();
+            const xmlText = await fetchOriginalBotXml(bot.rawUrl);
             validateBotXml(bot, xmlText);
 
             const blockly = (window as any).Blockly || (globalThis as any).Blockly;
@@ -328,11 +340,6 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 <div className='free-bots__count'>{indexLoading ? 'Loading GitHub library…' : (FEATURED_BOTS.length + indexBots.length).toLocaleString() + ' available bots'}</div>
             </header>
 
-            <div className='free-bots__notice'>
-                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems. Import verification and Demo execution are tracked separately. A successful import does not mean the bot has been Demo-run or its strategy is profitable.
-                Inspect the blocks, stake progression and stop conditions. Test on Demo before considering any real account.
-            </div>
-
             <div className='free-bots__tools'>
                 <input
                     aria-label='Search free bots'
@@ -340,11 +347,6 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                     value={search}
                     onChange={event => { setSearch(event.target.value); setVisibleCount(24); }}
                 />
-                <div className='free-bots__filters' role='group' aria-label='Filter bots'>
-                    <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setVisibleCount(24); }}>All bots</button>
-                    <button className={filter === 'reviewed' ? 'active' : ''} onClick={() => { setFilter('reviewed'); setVisibleCount(24); }}>Source inspected</button>
-                    <button className={filter === 'pending' ? 'active' : ''} onClick={() => { setFilter('pending'); setVisibleCount(24); }}>Review pending</button>
-                </div>
             </div>
 
             {indexError && <div className='free-bots__message' role='status'>The additional GitHub bot library could not be loaded: {indexError}</div>}
@@ -355,9 +357,6 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                     <article className='free-bots__card' key={bot.id}>
                         <div className='free-bots__card-top'>
                             <span className='free-bots__tag'>{bot.contract}</span>
-                            <span className={bot.sourceStatus === 'source-inspected' ? 'free-bots__status' : 'free-bots__status pending'}>
-                                {bot.sourceStatus === 'source-inspected' ? 'Source inspected' : 'Review pending'}
-                            </span>
                         </div>
                         <h2>{bot.name}</h2>
                         <p className='free-bots__creator'>Source: {bot.repository}</p>
@@ -366,8 +365,6 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                             <div><dt>Market</dt><dd>{bot.market}</dd></div>
                             <div><dt>Configured symbol</dt><dd>{bot.symbol}</dd></div>
                             <div><dt>License</dt><dd>{bot.licenseLabel || 'See source repository'}</dd></div>
-                            <div><dt>Import test</dt><dd>{bot.loadTestStatus === 'loaded' ? 'Loaded in Bot Builder' : 'Not tested yet'}</dd></div>
-                            <div><dt>Demo execution</dt><dd>Not tested</dd></div>
                             {bot.riskGrade && <div><dt>ORSTAC risk grade</dt><dd>{bot.riskGrade}</dd></div>}
                         </dl>
                         <div className='free-bots__actions'>
