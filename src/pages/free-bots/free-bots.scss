@@ -162,3 +162,34 @@
     color: #fff;
     font-weight: 700;
 }
+
+/*
+ * The main trading shell has a fixed viewport height and hides outer overflow.
+ * Give the Free Bots tab its own vertical scroll region so the complete catalogue
+ * and pagination remain reachable on desktop, tablet and mobile.
+ */
+.main:has(.free-bots) .main__container {
+    height: 100%;
+    min-height: 0;
+}
+.main:has(.free-bots) .main__container > div {
+    height: 100%;
+    min-height: 0;
+}
+.main:has(.free-bots) .dc-tabs--top {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+}
+.main:has(.free-bots) .dc-tabs__content--main__tabs {
+    min-height: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+}
+.free-bots {
+    min-height: 100%;
+}
