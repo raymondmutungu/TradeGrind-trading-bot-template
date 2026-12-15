@@ -78,6 +78,13 @@
 
   // ---- drag anywhere (mouse / touch / pen), remembered between visits ----
   function place() {
+    // When mounted inside the TradeGrind Pro AI dialog, use the host's normal document flow.
+    // The floating viewport coordinates below would otherwise push a relative-positioned widget off-screen.
+    if (el && el.parentElement && el.parentElement.id === 'tg-pro-ai-engine-host') {
+      el.style.position = 'relative'; el.style.left = '0'; el.style.top = '0';
+      el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.width = '100%'; el.style.maxWidth = '100%';
+      return;
+    }
     const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
     let x = cfg.x, y = cfg.y;
     if (x == null) { x = vw - w - 16; y = vh - h - 16; }
