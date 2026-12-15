@@ -50,19 +50,18 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 throw new Error('This XML does not contain a Deriv DBot trade workspace.');
             }
 
-            const { blockly, workspace } = await waitForWorkspace();
-            const existingBlocks = workspace.getAllBlocks?.(false)?.length || 0;
+            const blocklyBeforeSwitch = (window as any).Blockly || (globalThis as any).Blockly;
+            const workspaceBeforeSwitch = blocklyBeforeSwitch?.derivWorkspace;
+            const existingBlocks = workspaceBeforeSwitch?.getAllBlocks?.(false)?.length || 0;
             if (existingBlocks && !window.confirm('Loading this community bot will replace the current Bot Builder workspace. Save your current bot first if you need it. Continue?')) {
                 setMessage('Import cancelled. Your current Bot Builder workspace was not changed.');
                 return;
             }
 
-            // Activate the real DBot builder first so its Blockly workspace is visible and measured.
+            // Activate the real DBot builder first; some DBot builds initialize Blockly lazily on tab activation.
             handleTabChange(DBOT_TABS.BOT_BUILDER);
-            await new Promise(resolve => window.setTimeout(resolve, 250));
-
             const active = await waitForWorkspace();
-            const xmlApi = active.blockly?.Xml || blockly?.Xml;
+            const xmlApi = active.blockly?.Xml || blocklyBeforeSwitch?.Xml;
             const xmlDom = parsed.documentElement;
             if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
                 xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
