@@ -43,10 +43,11 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                     )}
                     <div className='quick-panel'>
                         <div
-                            className={classNames('tab__dashboard__header', {
+                            className={classNames('tab__dashboard__header', 'tradegrind-dashboard-intro', {
                                 'tab__dashboard__header--listed': isDesktop && has_dashboard_strategies,
                             })}
                         >
+                            <div className='tradegrind-dashboard-eyebrow'>TRADEGRIND <span>•</span> DERIV BOT WORKSPACE</div>
                             {client.is_logged_in && activeLoginid && (
                                 <Text
                                     className='tradegrind-greeting'
@@ -67,7 +68,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                     lineHeight='xxl'
                                     weight='bold'
                                 >
-                                    {localize('Load or build your bot')}
+                                    {localize('Your trading workspace')}
                                 </Text>
                             )}
                             <Text
@@ -78,7 +79,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                 className={classNames('subtitle', { 'subtitle__has-list': has_dashboard_strategies })}
                             >
                                 {localize(
-                                    'Import a bot from your computer or Google Drive, build it from scratch, or start with a quick strategy.'
+                                    'Build, load, and manage your Deriv trading bots from one workspace.'
                                 )}
                             </Text>
                         </div>
