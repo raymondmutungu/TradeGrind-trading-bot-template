@@ -1,0 +1,107 @@
+@use 'components/shared/styles/mixins' as *;
+
+.tradegrind-scanner {
+    min-height: calc(100vh - 20rem);
+    padding: clamp(2rem, 4vw, 4.8rem);
+    background: var(--general-main-1);
+    color: var(--text-general);
+
+    &__heading {
+        margin-bottom: 2.8rem;
+
+        h2 { margin: 0 0 0.8rem; }
+        p { max-width: 72rem; color: var(--text-less-prominent); line-height: 1.6; }
+    }
+
+    &__eyebrow {
+        display: inline-block;
+        margin-bottom: 1rem;
+        color: var(--text-less-prominent);
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+    }
+
+    &__status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-top: 0.8rem;
+        font-size: 1.2rem;
+        color: var(--text-less-prominent);
+
+        span {
+            width: 0.8rem;
+            height: 0.8rem;
+            border-radius: 50%;
+            background: var(--status-success);
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(23rem, 1fr));
+        gap: 1.6rem;
+    }
+
+    &__card {
+        min-width: 0;
+        padding: 1.8rem;
+        border: 1px solid var(--border-normal);
+        border-radius: 1.2rem;
+        background: var(--general-section-1);
+    }
+
+    &__card-top, &__card-bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    &__card-top {
+        strong, small { display: block; }
+        small { margin-top: 0.4rem; color: var(--text-less-prominent); }
+    }
+
+    &__direction {
+        font-size: 2rem;
+        font-weight: 800;
+        &--up { color: var(--status-success); }
+        &--down { color: var(--status-danger); }
+        &--steady { color: var(--text-less-prominent); }
+    }
+
+    &__price {
+        margin: 2.2rem 0;
+        font-size: clamp(2rem, 3vw, 2.8rem);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__card-bottom {
+        padding-top: 1.2rem;
+        border-top: 1px solid var(--border-normal);
+        color: var(--text-less-prominent);
+        font-size: 1.2rem;
+        b { color: var(--text-general); font-size: 1.8rem; }
+    }
+
+    &__notice, &__empty {
+        margin: 1.6rem 0;
+        padding: 1.4rem;
+        border-radius: 0.8rem;
+        background: var(--general-section-1);
+        color: var(--text-general);
+    }
+
+    &__disclaimer {
+        margin-top: 2.4rem;
+        color: var(--text-less-prominent);
+        font-size: 1.2rem;
+    }
+}
+
+@include mobile-or-tablet-screen {
+    .tradegrind-scanner { padding: 2rem 1.6rem; }
+}
