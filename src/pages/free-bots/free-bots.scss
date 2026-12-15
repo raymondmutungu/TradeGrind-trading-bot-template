@@ -164,32 +164,99 @@
 }
 
 /*
- * The main trading shell has a fixed viewport height and hides outer overflow.
- * Give the Free Bots tab its own vertical scroll region so the complete catalogue
- * and pagination remain reachable on desktop, tablet and mobile.
+ * Free Bots owns a dedicated vertical scroll viewport inside the fixed trading shell.
+ * The tab header stays fixed while the catalogue and its Load Bot buttons scroll.
  */
+.main:has(.free-bots) {
+    overflow: hidden;
+}
+
 .main:has(.free-bots) .main__container {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
     height: 100%;
+    min-width: 0;
     min-height: 0;
+    overflow: hidden;
 }
+
 .main:has(.free-bots) .main__container > div {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
     height: 100%;
     min-height: 0;
+    min-width: 0;
 }
+
 .main:has(.free-bots) .dc-tabs--top {
-    height: 100%;
-    min-height: 0;
+    display: grid;
+    flex: 1 1 auto;
     grid-template-rows: auto minmax(0, 1fr);
-}
-.main:has(.free-bots) .dc-tabs__content--main__tabs {
-    min-height: 0;
+    width: 100%;
     height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.main:has(.free-bots) .dc-tabs__content--main__tabs {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
+    touch-action: pan-y;
 }
-.free-bots {
+
+.main:has(.free-bots) .free-bots {
+    width: 100%;
     min-height: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.free-bots__pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.8rem 0 2.4rem;
+    color: var(--text-less-prominent);
+    font-size: 1.2rem;
+}
+
+.free-bots__load-more {
+    border: 1px solid var(--brand-red-coral);
+    border-radius: .8rem;
+    padding: 1rem 1.6rem;
+    background: var(--brand-red-coral);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 767px) {
+    .main:has(.free-bots) {
+        height: calc(100vh - 6rem);
+        min-height: 0;
+    }
+
+    .main:has(.free-bots) .main__container,
+    .main:has(.free-bots) .main__container > div,
+    .main:has(.free-bots) .dc-tabs--top {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .free-bots__pagination {
+        padding-bottom: 1.6rem;
+    }
 }
