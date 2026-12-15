@@ -208,6 +208,8 @@ const GoldScanner = () => {
                 }
                 // Reuse the scanner's shared tick feed; override only its legacy server-backed TradeClient.
                 await loadScript(ENGINE_ROOT + 'tick-hub.js');
+                // Pro AI needs the shared public feed running; Entry Scanner may not have been opened first.
+                window.TickHub?.start();
                 installTradeClient();
                 await loadScript(ENGINE_ROOT + 'bot-logic.js');
                 await loadScript(ENGINE_ROOT + 'float-bot.js');
@@ -216,12 +218,15 @@ const GoldScanner = () => {
                     const widget = document.getElementById('goldBot') as HTMLElement | null;
                     const host = engineHost.current;
                     if (!widget || !host) return false;
+                    host.id = 'tg-pro-ai-engine-host';
                     host.appendChild(widget);
                     widget.style.removeProperty('display');
-                    ['position','inset','left','top','width','max-width','max-height','z-index','margin'].forEach((key) => {
-                        const values: Record<string, string> = { position: 'relative', inset: 'auto', left: 'auto', top: 'auto', width: '100%', 'max-width': '100%', 'max-height': 'none', 'z-index': '1', margin: '0' };
+                    ['position','inset','left','top','right','bottom','width','max-width','max-height','z-index','margin'].forEach((key) => {
+                        const values: Record<string, string> = { position: 'relative', inset: 'auto', left: '0', top: '0', right: 'auto', bottom: 'auto', width: '100%', 'max-width': '100%', 'max-height': 'none', 'z-index': '1', margin: '0' };
                         widget.style.setProperty(key, values[key], 'important');
                     });
+                    // Recalculate layout after docking so the engine's resize handler uses host-relative placement.
+                    window.dispatchEvent(new Event('resize'));
                     return true;
                 };
                 if (!dock()) {
@@ -239,8 +244,8 @@ const GoldScanner = () => {
             active = false;
             const widget = document.getElementById('goldBot') as HTMLElement | null;
             if (widget) {
-                widget.style.cssText = '';
                 document.body.appendChild(widget);
+                ['position','inset','left','top','right','bottom','width','max-width','max-height','z-index','margin'].forEach(key => widget.style.removeProperty(key));
                 widget.style.display = 'none';
             }
         };
