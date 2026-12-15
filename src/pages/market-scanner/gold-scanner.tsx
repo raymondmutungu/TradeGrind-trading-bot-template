@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { api_base } from '@/external/bot-skeleton';
 import { useApiBase } from '@/hooks/useApiBase';
@@ -192,6 +192,7 @@ const GoldScanner = () => {
     const { isAuthorized } = useApiBase();
     const [loaded, setLoaded] = useState(false);
     const [error, setError] = useState('');
+    const engineHost = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let active = true;
@@ -210,17 +211,42 @@ const GoldScanner = () => {
                 installTradeClient();
                 await loadScript(ENGINE_ROOT + 'bot-logic.js');
                 await loadScript(ENGINE_ROOT + 'float-bot.js');
+                // Dock the original engine widget inside this Pro AI panel.
+                const dock = () => {
+                    const widget = document.getElementById('goldBot') as HTMLElement | null;
+                    const host = engineHost.current;
+                    if (!widget || !host) return false;
+                    host.appendChild(widget);
+                    ['position','inset','left','top','width','max-width','max-height','z-index','margin'].forEach((key) => {
+                        const values: Record<string, string> = { position: 'relative', inset: 'auto', left: 'auto', top: 'auto', width: '100%', 'max-width': '100%', 'max-height': 'none', 'z-index': '1', margin: '0' };
+                        widget.style.setProperty(key, values[key], 'important');
+                    });
+                    return true;
+                };
+                if (!dock()) {
+                    const observer = new MutationObserver(() => { if (dock()) observer.disconnect(); });
+                    observer.observe(document.body, { childList: true });
+                    window.setTimeout(() => observer.disconnect(), 5000);
+                }
                 if (active) setLoaded(true);
             } catch (e) {
                 if (active) setError(e instanceof Error ? e.message : 'Pro AI could not be loaded.');
             }
         };
         start();
-        return () => { active = false; };
+        return () => {
+            active = false;
+            const widget = document.getElementById('goldBot') as HTMLElement | null;
+            if (widget) {
+                widget.style.cssText = '';
+                document.body.appendChild(widget);
+                widget.style.display = 'none';
+            }
+        };
     }, []);
 
     return (
-        <section style={{ minHeight: '32rem', padding: '2.4rem' }}>
+        <section style={{ minHeight: '20rem', padding: '8px 0', width: '100%' }}>
             <Text as='h2' size='xl' weight='bold'>TradeGrind Pro AI</Text>
             <Text as='p' size='s' color='less-prominent'>
                 Original Prince Gila floating scanner. Its Differs, Over 0 and Under 9 selection rules,
@@ -233,6 +259,7 @@ const GoldScanner = () => {
             {!isAuthorized && <Text as='p' size='s' color='less-prominent'>Connect your Deriv Demo account to start.</Text>}
             {!loaded && !error && <Text as='p' size='s'>Loading original Pro AI engine…</Text>}
             {error && <Text as='p' color='danger' size='s'>{error}</Text>}
+            <div ref={engineHost} style={{ width: '100%', minWidth: 0 }} />
         </section>
     );
 };
