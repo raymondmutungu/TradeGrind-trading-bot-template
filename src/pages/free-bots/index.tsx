@@ -89,7 +89,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             // Activate the real DBot builder first; some DBot builds initialize Blockly lazily on tab activation.
             handleTabChange(DBOT_TABS.BOT_BUILDER);
             const active = await waitForWorkspace();
-            const xmlApi = active.blockly?.Xml || blocklyBeforeSwitch?.Xml;
+            const xmlApi = active.blockly?.Xml || active.blockly?.utils?.xml || blocklyBeforeSwitch?.Xml;
             const xmlDom = parsed.documentElement;
             if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
                 xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
@@ -117,7 +117,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 <div>
                     <Text as='h1' size='xl' weight='bold'>Free Bots</Text>
                     <Text as='p' size='s' color='less-prominent'>
-                        Original Deriv DBot XML shared by independent bot creators and mentors. Load the creator's file into the existing Bot Builder.
+                        Original Deriv DBot XML shared by bot developers and mentors. Load the untouched strategy into the existing Bot Builder.
                     </Text>
                 </div>
                 <div className='free-bots__count'>{indexLoading ? 'Loading GitHub library…' : (FEATURED_BOTS.length + indexBots.length).toLocaleString() + ' available bots'}</div>
