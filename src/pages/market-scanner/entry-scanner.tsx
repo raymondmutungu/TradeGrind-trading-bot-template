@@ -10,7 +10,7 @@ declare global {
 const ENGINE_SCRIPTS = ['/tradegrind-engines/scanner-logic.js', '/tradegrind-engines/tick-hub.js'];
 const loadScript = (src: string) =>
     new Promise<void>((resolve, reject) => {
-        const existing = document.querySelector<HTMLScriptElement>(`script[data-tradegrind-entry="${src}"]`);
+        const existing = document.querySelector<HTMLScriptElement>(`script[data-tradegrind-engine="${src}"]`);
         if (existing?.dataset.loaded === 'true') return resolve();
         if (existing) {
             existing.addEventListener('load', () => resolve(), { once: true });
