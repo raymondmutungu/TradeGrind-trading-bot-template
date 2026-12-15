@@ -122,7 +122,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             active.workspace.render?.();
             active.workspace.resizeContents?.();
             window.dispatchEvent(new Event('resize'));
-            setMessage(`Loaded the original "${bot.name}" XML into Bot Builder. Review its stake progression, loss recovery, stop conditions and contract settings before running. Demo-test only first.`);
+            setMessage('Original bot loaded in Bot Builder. Review the blocks and settings, then press DBot Run when ready. Stop before editing; any open contract must settle. Demo-test first.');
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Unable to load this original bot.');
         } finally {
