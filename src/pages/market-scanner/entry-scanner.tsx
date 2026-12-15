@@ -104,7 +104,7 @@ const EntryScanner = () => {
         setInput('');
         setMessages(current => [...current, { role: 'user', text: command }]);
         const lower = command.toLowerCase();
-        let reply = 'I can scan the live Volatility markets, change the tick window (100, 500 or 1,000), or filter one of the original Over/Under rules. I do not place trades.';
+        let reply = 'I can scan the live Volatility markets, change the tick window (100, 500 or 1,000), filter an original Over/Under rule, or explain why a market qualifies. I only use live feed data and never place trades.';
         const windowMatch = lower.match(/(?:last|window|ticks?)[^0-9]*(1000|1,000|500|100)/);
         if (windowMatch) {
             const n = Number(windowMatch[1].replace(',', ''));
@@ -147,9 +147,9 @@ const EntryScanner = () => {
                 </label>
                 <label style={{ fontSize: '12px' }}><input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> Sound alerts</label>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
+            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
                 {signals.map(item => (
-                    <article key={item.key} style={{ padding: 13, borderRadius: 10, border: '1px solid rgba(0,214,143,.35)', background: 'rgba(0,214,143,.06)' }}>
+                    <article key={item.key} style={{ padding: 13, borderRadius: 10, border: '1px solid rgba(0,214,143,.35)', background: 'rgba(0,214,143,.06)', animation: 'tgSignalGlow 2.4s infinite' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                             <strong>{item.name}</strong><span style={{ color: '#00d68f', fontWeight: 700 }}>{item.rule.label}</span>
                         </div>
@@ -166,7 +166,7 @@ const EntryScanner = () => {
                     <span style={{ color: '#00e59a' }}>●</span> ENTRY SCANNER ASSISTANT <span style={{ float: 'right' }}>{open ? '−' : '+'}</span>
                 </button>
                 {open && <>
-                    <div aria-live="polite" style={{ padding: 12, height: 190, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div aria-live="polite" style={{ padding: 12, height: 210, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {messages.map((message, index) => <div key={index} style={{ alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '92%', background: message.role === 'user' ? '#12415b' : '#102b3e', borderRadius: 9, padding: '8px 10px', fontSize: 12, lineHeight: 1.45 }}>{message.text}</div>)}
                     </div>
                     <form onSubmit={e => { e.preventDefault(); submit(); }} style={{ display: 'flex', gap: 6, padding: 10, borderTop: '1px solid #17425a' }}>
