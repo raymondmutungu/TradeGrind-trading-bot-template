@@ -19,6 +19,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const [indexLoading, setIndexLoading] = useState(true);
     const [indexError, setIndexError] = useState('');
     const [page, setPage] = useState(1);
+    const [pendingImport, setPendingImport] = useState<{ bot: FreeBot; xmlText: string } | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -67,66 +68,99 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         throw new Error('Bot Builder did not finish initializing. Open Bot Builder manually and try loading this bot again.');
     };
 
+    const validateBotXml = (bot: FreeBot, xmlText: string): Element => {
+        const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
+        if (parsed.querySelector('parsererror') || parsed.documentElement?.tagName.toLowerCase() !== 'xml' || !parsed.querySelector('block')) {
+            throw new Error('The GitHub file is not a valid Blockly DBot XML workspace.');
+        }
+
+        const readField = (name: string) => parsed.querySelector('field[name="' + name + '"]')?.textContent?.trim() || '';
+        const sourceMarket = readField('MARKET_LIST').toLowerCase();
+        const sourceSymbol = readField('SYMBOL_LIST').toUpperCase();
+        const sourceContract = readField('TRADETYPECAT_LIST').toLowerCase();
+        if (/forex|stock|equity|commodity|crypto/.test(sourceMarket) || /^FRX/.test(sourceSymbol) || /^[A-Z]{6}$/.test(sourceSymbol)) {
+            throw new Error('This original bot is configured for a forex, stock or other non-synthetic market. TradeGrind Free Bots is limited to Deriv binary bots for synthetic indices.');
+        }
+        if (sourceContract.includes('multiplier')) {
+            throw new Error('This source is a multipliers bot, not a binary-options DBot strategy, so it cannot be loaded in this Free Bots workspace.');
+        }
+        return parsed.documentElement;
+    };
+
+    const importOriginalBot = async (bot: FreeBot, xmlText: string) => {
+        const xmlDom = validateBotXml(bot, xmlText);
+        handleTabChange(DBOT_TABS.BOT_BUILDER);
+        const active = await waitForWorkspace();
+        const xmlApi = active.blockly?.Xml || active.blockly?.utils?.xml;
+        if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
+            xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
+        } else if (typeof xmlApi?.domToWorkspace === 'function') {
+            active.workspace.clear();
+            xmlApi.domToWorkspace(xmlDom, active.workspace);
+        } else {
+            throw new Error('This DBot version does not expose a supported Blockly XML import method.');
+        }
+
+        active.workspace.render?.();
+        active.workspace.resizeContents?.();
+        window.dispatchEvent(new Event('resize'));
+        setMessage('Original bot loaded in Bot Builder. Review the blocks and settings, then press DBot Run when ready. Stop before editing; any open contract must settle. Demo-test first.');
+    };
+
     const loadBot = async (bot: FreeBot) => {
         setLoadingId(bot.id);
-        setMessage(`Fetching the original XML for "${bot.name}" from ${bot.repository}…`);
+        setMessage('Fetching the original XML for ' + bot.name + ' from ' + bot.repository + '…');
         try {
             const response = await fetch(bot.rawUrl, { cache: 'no-store' });
-            if (!response.ok) throw new Error(`Original GitHub file returned HTTP ${response.status}.`);
+            if (!response.ok) throw new Error('Original GitHub file returned HTTP ' + response.status + '.');
             const xmlText = await response.text();
-            const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
-            if (parsed.querySelector('parsererror') || parsed.documentElement?.tagName.toLowerCase() !== 'xml') {
-                throw new Error('The source did not return a valid DBot XML workspace.');
-            }
-            if (!parsed.querySelector('block')) {
-                throw new Error('This XML does not contain a Deriv DBot trade workspace.');
-            }
+            validateBotXml(bot, xmlText);
 
-            const readField = (name: string) => parsed.querySelector('field[name="' + name + '"]')?.textContent?.trim() || '';
-            const sourceMarket = readField('MARKET_LIST').toLowerCase();
-            const sourceSymbol = readField('SYMBOL_LIST').toUpperCase();
-            const sourceContract = readField('TRADETYPECAT_LIST').toLowerCase();
-            if (/forex|stock|equity|commodity|crypto/.test(sourceMarket) || /^FRX/.test(sourceSymbol) || /^[A-Z]{6}$/.test(sourceSymbol)) {
-                throw new Error('This original bot is configured for a forex, stock or other non-synthetic market. TradeGrind Free Bots is limited to Deriv binary bots for synthetic indices.');
-            }
-            if (sourceContract.includes('multiplier')) {
-                throw new Error('This source is a multipliers bot, not a binary-options DBot strategy, so it cannot be loaded in this Free Bots workspace.');
-            }
-
-            const blocklyBeforeSwitch = (window as any).Blockly || (globalThis as any).Blockly;
-            const workspaceBeforeSwitch = blocklyBeforeSwitch?.derivWorkspace;
-            const existingBlocks = workspaceBeforeSwitch?.getAllBlocks?.(false)?.length || 0;
-            if (existingBlocks && !window.confirm('Loading this original bot will replace the current Bot Builder workspace. Save your current bot first if you need it. Continue?')) {
-                setMessage('Import cancelled. Your current Bot Builder workspace was not changed.');
+            const blockly = (window as any).Blockly || (globalThis as any).Blockly;
+            const workspace = blockly?.derivWorkspace;
+            const existingBlocks = workspace?.getAllBlocks?.(false)?.length || 0;
+            if (existingBlocks > 0) {
+                setPendingImport({ bot, xmlText });
+                setMessage('Confirm whether to replace the current Bot Builder workspace.');
                 return;
             }
 
-            // Activate the real DBot builder first; some DBot builds initialize Blockly lazily on tab activation.
-            handleTabChange(DBOT_TABS.BOT_BUILDER);
-            const active = await waitForWorkspace();
-            const xmlApi = active.blockly?.Xml || active.blockly?.utils?.xml || blocklyBeforeSwitch?.Xml;
-            const xmlDom = parsed.documentElement;
-            if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
-                xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
-            } else if (typeof xmlApi?.domToWorkspace === 'function') {
-                active.workspace.clear();
-                xmlApi.domToWorkspace(xmlDom, active.workspace);
-            } else {
-                throw new Error('This DBot version does not expose a supported XML import method.');
-            }
-
-            active.workspace.render?.();
-            active.workspace.resizeContents?.();
-            window.dispatchEvent(new Event('resize'));
-            setMessage('Original bot loaded in Bot Builder. Review the blocks and settings, then press DBot Run when ready. Stop before editing; any open contract must settle. Demo-test first.');
+            await importOriginalBot(bot, xmlText);
         } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Unable to load this original bot.');
+            setMessage(error instanceof Error ? error.message : 'Unable to load this original DBot XML.');
+        } finally {
+            setLoadingId('');
+        }
+    };
+
+    const confirmPendingImport = async () => {
+        if (!pendingImport) return;
+        const selected = pendingImport;
+        setPendingImport(null);
+        setLoadingId(selected.bot.id);
+        try {
+            await importOriginalBot(selected.bot, selected.xmlText);
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Unable to load this original DBot XML.');
         } finally {
             setLoadingId('');
         }
     };
 
     return (
+        {pendingImport && (
+            <div className='free-bots__modal-backdrop'>
+                <section className='free-bots__modal' role='dialog' aria-modal='true' aria-labelledby='free-bots-replace-title'>
+                    <h2 id='free-bots-replace-title'>Replace Bot Builder workspace?</h2>
+                    <p>Loading <strong>{pendingImport.bot.name}</strong> will replace the blocks currently in Bot Builder. Save your current bot first if you need it.</p>
+                    <p>The original GitHub XML will be loaded unchanged. It will not start trading automatically.</p>
+                    <div className='free-bots__modal-actions'>
+                        <button onClick={() => setPendingImport(null)}>Cancel</button>
+                        <button className='primary' onClick={confirmPendingImport}>Replace &amp; Load</button>
+                    </div>
+                </section>
+            </div>
+        )}
         <main className='free-bots'>
             <header className='free-bots__header'>
                 <div>
