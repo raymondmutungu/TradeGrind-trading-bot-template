@@ -1,5 +1,5 @@
 /**
- * Community-sourced Deriv DBot XML catalog.
+ * GitHub-sourced Deriv DBot XML catalog.
  *
  * The XML files remain hosted by their original GitHub creators. TradeGrind does not
  * rewrite strategy logic or claim creator performance. Every import must be reviewed
@@ -22,7 +22,7 @@ export type FreeBot = {
     demoTestStatus: 'not-tested';
 };
 
-export const FEATURED_BOTS: CommunityBot[] = [
+export const FEATURED_BOTS: FreeBot[] = [
     {
         id: 'dollarprinter-original',
         name: 'Dollarprinter Bot — Original',
