@@ -4,8 +4,8 @@ import { DBOT_TABS } from '@/constants/bot-contents';
 import { save_types } from '@/external/bot-skeleton/constants/save-type';
 import { load as loadDbotXml } from '@/external/bot-skeleton/scratch/utils';
 import BlockConversion from '@/external/bot-skeleton/scratch/backward-compatibility';
-import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
-import { parseOrstacIndex } from './github-sources';
+import { FEATURED_BOTS, FreeBot, ORSTAC_TREE_URL } from './catalog';
+import { parseOrstacTree } from './github-sources';
 import { EXTERNAL_GITHUB_BOTS } from './external-manifest';
 import './free-bots.scss';
 
@@ -45,12 +45,12 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     useEffect(() => {
         let cancelled = false;
-        const orstacRequest = fetch(ORSTAC_INDEX_URL, { cache: 'no-store' })
+        const orstacRequest = fetch(ORSTAC_TREE_URL, { cache: 'no-store' })
             .then(response => {
                 if (!response.ok) throw new Error('ORSTAC index returned HTTP ' + response.status + '.');
-                return response.text();
+                return response.json();
             })
-            .then(parseOrstacIndex)
+            .then(parseOrstacTree)
             .catch(error => {
                 if (!cancelled) setIndexError(error instanceof Error ? error.message : 'ORSTAC index unavailable.');
                 return [];
@@ -365,7 +365,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 <div>
                     <Text as='h1' size='xl' weight='bold'>Free Bots</Text>
                     <Text as='p' size='s' color='less-prominent'>
-                        Original Deriv DBot XML shared by bot developers and mentors. Load the untouched strategy into the existing Bot Builder.
+                        Original Deriv DBot XML shared by bot developers and mentors. Each file is checked on import; Demo testing is still required before trading.
                     </Text>
                 </div>
                 <div className='free-bots__count'>{indexLoading ? 'Loading GitHub library…' : (FEATURED_BOTS.length + indexBots.length).toLocaleString() + ' available bots'}</div>
@@ -391,6 +391,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                         </div>
                         <h2>{bot.name}</h2>
                         <p className='free-bots__creator'>Source: {bot.repository}</p>
+                        <p className='free-bots__creator'>Status: source listed — not Demo-tested</p>
                         <p className='free-bots__description'>{bot.description}</p>
                         <dl>
                             <div><dt>Market</dt><dd>{bot.market}</dd></div>
