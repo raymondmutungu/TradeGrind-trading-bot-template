@@ -32,7 +32,7 @@ def git_checkout(repo: str, branch: str, sparse: bool, dest: Path) -> None:
     url = f"https://github.com/{repo}.git"
     cmd = ["git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", "--branch", branch, url, str(dest)]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-    patterns = ["Bots_XML", "champions"] if sparse else ["--no-cone", "**/*.xml", "/*.xml"]
+    patterns = ["Bots_XML", "champions"] if sparse else ["--no-cone", "**/*.[xX][mM][lL]", "/*.[xX][mM][lL]"]
     subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", *patterns],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
@@ -162,8 +162,8 @@ def main():
             except Exception as exc:
                 results.append({"source":repo,"status":"SOURCE_FETCH_FAILED","issues":[str(exc)]})
                 continue
-            for p in dest.rglob("*.xml"):
-                if ".git" in p.parts:
+            for p in dest.rglob("*"):
+                if ".git" in p.parts or not p.is_file() or p.suffix.lower() != ".xml":
                     continue
                 results.append(audit_file(p, repo, supported))
     counts = Counter(r["status"] for r in results)
