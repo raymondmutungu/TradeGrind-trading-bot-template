@@ -23,6 +23,16 @@
         align-items: center;
         width: 100%;
 
+        &__brand {
+            color: var(--text-prominent);
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-inline-end: auto;
+            margin-inline-start: 0.7rem;
+            white-space: nowrap;
+        }
+
         &__language {
             display: flex;
             align-items: center;
