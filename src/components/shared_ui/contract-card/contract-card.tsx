@@ -35,7 +35,7 @@ const ContractCard = ({
     result,
     should_show_result_overlay,
 }: React.PropsWithChildren<TContractCardProps>) => {
-    const fallback_result = profit_loss >= 0 ? 'won' : 'lost';
+    const fallback_result = profit_loss > 0 ? 'won' : 'lost';
     const payout_info = is_multiplier ? getTotalProfit(contract_info) : profit_loss;
     return (
         <React.Fragment>
