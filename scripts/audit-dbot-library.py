@@ -87,7 +87,8 @@ def audit_file(path: Path, repo: str, supported: set[str]):
         row["issues"].append("No Blockly block/shadow elements")
         return row
 
-    ids = [b.get("id") for b in blocks if b.get("id")]
+    # Blockly shadow IDs are reusable defaults in some exported XML files; only real block IDs must be unique.
+    ids = [b.get("id") for b in blocks if localname(b.tag) == "block" and b.get("id")]
     duplicates = [k for k,v in Counter(ids).items() if v > 1]
     if duplicates:
         row["issues"].append("Duplicate block IDs: " + ", ".join(duplicates[:8]))
@@ -108,8 +109,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
         before = next((b for b in blocks if b.get("type") == "before_purchase" and b.tag == "block"), None)
         def statement_child(parent, name, expected):
             stmt = next((x for x in list(parent or []) if localname(x.tag) == "statement" and x.get("name") == name), None)
-            child = next((x for x in list(stmt or []) if localname(x.tag) == "block"), None) or next((x for x in list(stmt or []) if localname(x.tag) == "shadow"), None)
-            return child is not None and child.get("type") == expected
+            return stmt is not None and any(localname(x.tag) in ("block", "shadow") and x.get("type") == expected for x in stmt.iter())
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_market"):
             row["issues"].append("trade_definition -> TRADE_OPTIONS -> trade_definition_market is not connected")
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_tradetype"):
