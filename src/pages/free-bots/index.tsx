@@ -79,6 +79,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const sourceSymbol = readField('SYMBOL_LIST').toUpperCase();
         const sourceContract = readField('TRADETYPECAT_LIST').toLowerCase();
         const currencyCodes = '(?:AUD|CAD|CHF|CNH|CZK|DKK|EUR|GBP|HKD|HUF|ILS|JPY|MXN|NOK|NZD|PLN|RUB|SEK|SGD|THB|TRY|USD|ZAR)';
+        const forexPair = new RegExp('^' + currencyCodes + currencyCodes + String.fromCharCode(36));
+        if (/forex|stock|equity|commodity|crypto/.test(sourceMarket) || /^FRX/.test(sourceSymbol) || forexPair.test(sourceSymbol)) {
+            throw new Error('This original bot is configured for a forex, stock or other non-synthetic market. TradeGrind Free Bots is limited to Deriv binary bots for synthetic indices.');
+        }
         const forexPair = new RegExp('^' + currencyCodes + currencyCodes + '        if (sourceContract.includes('multiplier')) {
             throw new Error('This source is a multipliers bot, not a binary-options DBot strategy, so it cannot be loaded in this Free Bots workspace.');
         }
