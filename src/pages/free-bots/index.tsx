@@ -74,14 +74,14 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             if (parsed.querySelector('parsererror') || parsed.documentElement?.tagName.toLowerCase() !== 'xml') {
                 throw new Error('The source did not return a valid DBot XML workspace.');
             }
-            if (!parsed.querySelector('block[type="trade"]')) {
+            if (!parsed.querySelector('block')) {
                 throw new Error('This XML does not contain a Deriv DBot trade workspace.');
             }
 
             const blocklyBeforeSwitch = (window as any).Blockly || (globalThis as any).Blockly;
             const workspaceBeforeSwitch = blocklyBeforeSwitch?.derivWorkspace;
             const existingBlocks = workspaceBeforeSwitch?.getAllBlocks?.(false)?.length || 0;
-            if (existingBlocks && !window.confirm('Loading this community bot will replace the current Bot Builder workspace. Save your current bot first if you need it. Continue?')) {
+            if (existingBlocks && !window.confirm('Loading this original bot will replace the current Bot Builder workspace. Save your current bot first if you need it. Continue?')) {
                 setMessage('Import cancelled. Your current Bot Builder workspace was not changed.');
                 return;
             }
@@ -124,7 +124,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             </header>
 
             <div className='free-bots__notice'>
-                <strong>Important:</strong> These are community strategies, not TradeGrind-created bots or verified profit systems.
+                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems.
                 Inspect the blocks, stake progression and stop conditions. Test on Demo before considering any real account.
             </div>
 
