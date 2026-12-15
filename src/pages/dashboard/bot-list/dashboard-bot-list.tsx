@@ -64,7 +64,7 @@ const DashboardBotList = observer(() => {
             <div className='bot-list__wrapper'>
                 <div className='bot-list__title'>
                     <Text size={isDesktop ? 's' : 'xs'} weight='bold'>
-                        <Localize i18n_default_text='Your bots:' />
+                        <Localize i18n_default_text='Your TradeGrind bots:' />
                     </Text>
                 </div>
                 <div className='bot-list__header'>
