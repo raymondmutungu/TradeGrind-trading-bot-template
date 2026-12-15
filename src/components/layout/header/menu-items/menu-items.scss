@@ -1,8 +1,56 @@
-.app-header__menu {
-    gap: 0.8rem;
-    padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+.tradegrind-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    margin-inline-start: 1rem;
 
-    &:hover {
-        background-color: transparent;
+    &__item {
+        position: relative;
+        border: 0;
+        background: transparent;
+        color: var(--text-general);
+        cursor: pointer;
+        font: inherit;
+        font-size: 1.3rem;
+        font-weight: 500;
+        line-height: 1.6rem;
+        padding: 1.2rem 1rem;
+        white-space: nowrap;
+        border-radius: 0.6rem;
+        transition: color 160ms ease, background-color 160ms ease;
+
+        &:hover {
+            color: var(--text-prominent);
+            background: var(--general-hover);
+        }
+
+        &--active {
+            color: var(--text-prominent);
+            font-weight: 700;
+
+            &::after {
+                content: '';
+                position: absolute;
+                left: 1rem;
+                right: 1rem;
+                bottom: 0.35rem;
+                height: 2px;
+                border-radius: 2px;
+                background: linear-gradient(90deg, #20d9ef, #22d89a);
+            }
+        }
+    }
+}
+
+@media (max-width: 1100px) {
+    .tradegrind-nav {
+        gap: 0.1rem;
+        margin-inline-start: 0.2rem;
+
+        &__item {
+            padding-inline: 0.65rem;
+            font-size: 1.2rem;
+        }
     }
 }
