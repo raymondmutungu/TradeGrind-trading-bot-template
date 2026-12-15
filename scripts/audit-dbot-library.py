@@ -30,14 +30,11 @@ REQUIRED = {"trade_definition", "trade_definition_market", "trade_definition_tra
 
 def git_checkout(repo: str, branch: str, sparse: bool, dest: Path) -> None:
     url = f"https://github.com/{repo}.git"
-    cmd = ["git", "clone", "--depth", "1", "--filter=blob:none"]
-    if sparse:
-        cmd += ["--sparse"]
-    cmd += ["--branch", branch, url, str(dest)]
+    cmd = ["git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", "--branch", branch, url, str(dest)]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-    if sparse:
-        subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", "Bots_XML", "champions"],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    patterns = ["Bots_XML", "champions"] if sparse else ["--no-cone", "**/*.xml", "/*.xml"]
+    subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", *patterns],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
 def block_elements(root):
     return [e for e in root.iter() if e.tag in ("block", "shadow")]
@@ -47,8 +44,11 @@ def connection_errors(root):
     for node in root.iter():
         if node.tag in ("next", "value", "statement"):
             children = [c for c in list(node) if c.tag in ("block", "shadow")]
-            if len(children) != 1:
-                errors.append(f"{node.tag} connection has {len(children)} child blocks")
+            blocks = [c for c in children if c.tag == "block"]
+            shadows = [c for c in children if c.tag == "shadow"]
+            valid = (len(blocks) == 1 and len(shadows) <= 1) if node.tag == "value" else (len(blocks) == 1 and not shadows)
+            if not valid:
+                errors.append(f"{node.tag} connection has {len(blocks)} block and {len(shadows)} shadow children")
     return errors
 
 def has_path(node, tags):
@@ -104,7 +104,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
         before = next((b for b in blocks if b.get("type") == "before_purchase" and b.tag == "block"), None)
         def statement_child(parent, name, expected):
             stmt = next((x for x in list(parent or []) if x.tag == "statement" and x.get("name") == name), None)
-            child = next((x for x in list(stmt or []) if x.tag in ("block","shadow")), None)
+            child = next((x for x in list(stmt or []) if x.tag == "block"), None) or next((x for x in list(stmt or []) if x.tag == "shadow"), None)
             return child is not None and child.get("type") == expected
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_market"):
             row["issues"].append("trade_definition -> TRADE_OPTIONS -> trade_definition_market is not connected")
@@ -144,8 +144,8 @@ def main():
             supported.add(p.stem)
         try:
             s = p.read_text(encoding="utf-8", errors="ignore")
-            supported.update(re.findall(r"Blockly\\.Blocks\\[['\"]([^'\"]+)['\"]\\]", s))
-            supported.update(re.findall(r"Blockly\\.Blocks\\[['\"]([^'\"]+)['\"]\\]\\s*=", s))
+            supported.update(re.findall(r"Blockly\.Blocks\[['\"]([^'\"]+)['\"]\]", s))
+            supported.update(re.findall(r"Blockly\.Blocks\[['\"]([^'\"]+)['\"]\]\s*=", s))
         except Exception:
             pass
     supported.update(REQUIRED)
