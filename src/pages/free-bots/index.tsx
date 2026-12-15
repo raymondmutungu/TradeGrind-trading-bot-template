@@ -3,6 +3,7 @@ import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { save_types } from '@/external/bot-skeleton/constants/save-type';
 import { load as loadDbotXml } from '@/external/bot-skeleton/scratch/utils';
+import BlockConversion from '@/external/bot-skeleton/scratch/backward-compatibility';
 import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
 import { parseOrstacIndex } from './github-sources';
 import { EXTERNAL_GITHUB_BOTS } from './external-manifest';
@@ -104,9 +105,78 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         return parsed.documentElement;
     };
 
+    const prepareCompatibleDbotXml = (blockly: any, xmlText: string): string => {
+        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        if (sourceDom.querySelector('parsererror')) throw new Error('The original XML could not be parsed.');
+
+        const sourceTypes = Array.from(sourceDom.querySelectorAll('block[type], shadow[type]'))
+            .map(node => node.getAttribute('type') || '')
+            .filter(Boolean);
+        const legacyConvertedTypes = new Set([
+            'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
+            'rsi', 'rsia', 'sma', 'smaa', 'text_join', 'trade', 'tradeOptions',
+        ]);
+
+        // Use Deriv's own legacy converter once, before the user's workspace is touched.
+        // Passing the converted is_dbot XML to load() prevents a second conversion pass.
+        const convertedDom = new BlockConversion().convertStrategy(sourceDom.documentElement, null);
+        const convertedTypes = new Set(
+            Array.from(convertedDom.querySelectorAll('block[type], shadow[type]'))
+                .map(node => node.getAttribute('type') || '')
+                .filter(Boolean)
+        );
+
+        const lostSourceTypes = Array.from(new Set(sourceTypes)).filter(type =>
+            !legacyConvertedTypes.has(type) && !convertedTypes.has(type)
+        );
+        if (lostSourceTypes.length) {
+            throw new Error(
+                'Deriv’s compatibility converter could not preserve these original strategy blocks: ' +
+                lostSourceTypes.join(', ') +
+                '. The bot has not been loaded, so its strategy is not silently changed.'
+            );
+        }
+
+        const requiredBlocks = [
+            'trade_definition',
+            'trade_definition_market',
+            'trade_definition_tradetype',
+            'trade_definition_contracttype',
+            'trade_definition_tradeoptions',
+            'before_purchase',
+            'purchase',
+        ];
+        const missing = requiredBlocks.filter(type => !convertedDom.querySelector('block[type="' + type + '"]'));
+        if (missing.length) {
+            throw new Error(
+                'This older bot cannot yet be converted into a complete DBot workspace. Missing after conversion: ' +
+                missing.join(', ') +
+                '. Its original strategy has been left untouched.'
+            );
+        }
+
+        const tradeRoot = convertedDom.querySelector('block[type="trade_definition"]');
+        const purchaseRoot = convertedDom.querySelector('block[type="before_purchase"]');
+        if (
+            !tradeRoot?.querySelector('statement[name="TRADE_OPTIONS"] block[type="trade_definition_market"]') ||
+            !tradeRoot?.querySelector('statement[name="TRADE_OPTIONS"] block[type="trade_definition_tradetype"]') ||
+            !tradeRoot?.querySelector('statement[name="TRADE_OPTIONS"] block[type="trade_definition_contracttype"]') ||
+            !tradeRoot?.querySelector('statement[name="SUBMARKET"] block[type="trade_definition_tradeoptions"]') ||
+            !purchaseRoot?.querySelector('statement[name="BEFOREPURCHASE_STACK"] block[type="purchase"]')
+        ) {
+            throw new Error(
+                'The original strategy did not convert into the required connected DBot structure. ' +
+                'Trade parameters, trade options and purchase conditions must be connected before this bot can be loaded.'
+            );
+        }
+
+        return blockly.Xml.domToPrettyText(convertedDom);
+    };
+
     const importOriginalBot = async (bot: FreeBot, xmlText: string) => {
         validateBotXml(bot, xmlText);
         const active = await waitForWorkspace();
+        const compatibleXmlText = prepareCompatibleDbotXml(active.blockly, xmlText);
         const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         const legacyConvertibleTypes = new Set([
             'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
@@ -124,7 +194,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
         handleTabChange(DBOT_TABS.BOT_BUILDER);
         const result = await loadDbotXml({
-            block_string: xmlText,
+            block_string: compatibleXmlText,
             file_name: bot.name.replace(/\.xml$/i, ''),
             workspace: active.workspace,
             from: save_types.UNSAVED,
@@ -136,10 +206,27 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         if (result?.error) throw new Error(result.error);
 
         const loadedBlocks = active.workspace.getAllBlocks(false);
-        const hasTradeDefinition = loadedBlocks.some((block: any) => block.type === 'trade_definition');
-        const hasPurchase = loadedBlocks.some((block: any) => block.type === 'purchase');
-        if (!loadedBlocks.length || !hasTradeDefinition || !hasPurchase) {
-            throw new Error('Deriv DBot did not create a complete trade workspace from this source. The bot has not been marked as compatible.');
+        const tradeDefinition = loadedBlocks.find((block: any) => block.type === 'trade_definition' && !block.getParent?.());
+        const beforePurchase = loadedBlocks.find((block: any) => block.type === 'before_purchase' && !block.getParent?.());
+        const hasTradeOptions = loadedBlocks.some((block: any) =>
+            block.type === 'trade_definition_tradeoptions' && block.isDescendantOf?.('trade_definition')
+        );
+        const hasPurchase = loadedBlocks.some((block: any) =>
+            block.type === 'purchase' && block.isDescendantOf?.('before_purchase')
+        );
+        const hasMarket = loadedBlocks.some((block: any) =>
+            block.type === 'trade_definition_market' && block.isDescendantOf?.('trade_definition')
+        );
+        const hasTradeType = loadedBlocks.some((block: any) =>
+            block.type === 'trade_definition_tradetype' && block.isDescendantOf?.('trade_definition')
+        );
+        const hasContractType = loadedBlocks.some((block: any) =>
+            block.type === 'trade_definition_contracttype' && block.isDescendantOf?.('trade_definition')
+        );
+        if (!loadedBlocks.length || !tradeDefinition || !beforePurchase || !hasTradeOptions || !hasPurchase || !hasMarket || !hasTradeType || !hasContractType) {
+            throw new Error(
+                'DBot did not create all required connected sections. The workspace is incomplete and this bot is not marked as compatible.'
+            );
         }
         active.workspace.render?.();
         active.workspace.resizeContents?.();
