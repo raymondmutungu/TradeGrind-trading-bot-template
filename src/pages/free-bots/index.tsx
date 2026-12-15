@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
-import { COMMUNITY_BOTS, CommunityBot } from './catalog';
+import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
+import { parseOrstacIndex } from './orstac-index';
 import './free-bots.scss';
 
 type FreeBotsProps = {
@@ -13,8 +14,32 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const [search, setSearch] = useState('');
     const [loadingId, setLoadingId] = useState('');
     const [message, setMessage] = useState('');
+    const [indexBots, setIndexBots] = useState<FreeBot[]>([]);
+    const [indexLoading, setIndexLoading] = useState(true);
+    const [indexError, setIndexError] = useState('');
+    const [page, setPage] = useState(1);
 
-    const visibleBots = useMemo(() => COMMUNITY_BOTS.filter(bot => {
+    useEffect(() => {
+        let cancelled = false;
+        fetch(ORSTAC_INDEX_URL, { cache: 'no-store' })
+            .then(response => {
+                if (!response.ok) throw new Error('GitHub bot index returned HTTP ' + response.status + '.');
+                return response.text();
+            })
+            .then(markdown => {
+                const bots = parseOrstacIndex(markdown);
+                if (!bots.length) throw new Error('No XML bot links were found in the ORSTAC index.');
+                if (!cancelled) { setIndexBots(bots); setIndexError(''); }
+            })
+            .catch(error => {
+                if (!cancelled) setIndexError(error instanceof Error ? error.message : 'Unable to load the GitHub bot index.');
+            })
+            .finally(() => { if (!cancelled) setIndexLoading(false); });
+        return () => { cancelled = true; };
+    }, []);
+
+    const allBots = useMemo(() => [...FEATURED_BOTS, ...indexBots], [indexBots]);
+    const filteredBots = useMemo(() => allBots.filter(bot => {
         const matchesFilter = filter === 'all'
             || (filter === 'digits' && bot.contract.toLowerCase().includes('digits'))
             || (filter === 'rise-fall' && bot.contract.toLowerCase().includes('rise/fall'));
@@ -22,7 +47,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const matchesSearch = !term || [bot.name, bot.creator, bot.repository, bot.contract, bot.symbol]
             .some(value => value.toLowerCase().includes(term));
         return matchesFilter && matchesSearch;
-    }), [filter, search]);
+    }), [allBots, filter, search]);
+    const pageSize = 24;
+    const totalPages = Math.max(1, Math.ceil(filteredBots.length / pageSize));
+    const visibleBots = filteredBots.slice((page - 1) * pageSize, page * pageSize);
 
     const waitForWorkspace = async (timeoutMs = 8000): Promise<{ blockly: any; workspace: any }> => {
         const started = Date.now();
@@ -35,14 +63,14 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         throw new Error('Bot Builder did not finish initializing. Open Bot Builder manually and try loading this bot again.');
     };
 
-    const loadBot = async (bot: CommunityBot) => {
+    const loadBot = async (bot: FreeBot) => {
         setLoadingId(bot.id);
         setMessage(`Fetching the original XML for "${bot.name}" from ${bot.repository}…`);
         try {
             const response = await fetch(bot.rawUrl, { cache: 'no-store' });
             if (!response.ok) throw new Error(`Original GitHub file returned HTTP ${response.status}.`);
             const xmlText = await response.text();
-            const parsed = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+            const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
             if (parsed.querySelector('parsererror') || parsed.documentElement?.tagName.toLowerCase() !== 'xml') {
                 throw new Error('The source did not return a valid DBot XML workspace.');
             }
@@ -87,12 +115,12 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         <main className='free-bots'>
             <header className='free-bots__header'>
                 <div>
-                    <Text as='h1' size='xl' weight='bold'>Community Free Bots</Text>
+                    <Text as='h1' size='xl' weight='bold'>Free Bots</Text>
                     <Text as='p' size='s' color='less-prominent'>
                         Original Deriv DBot XML shared by independent bot creators and mentors. Load the creator's file into the existing Bot Builder.
                     </Text>
                 </div>
-                <div className='free-bots__count'>{COMMUNITY_BOTS.length} sourced bots</div>
+                <div className='free-bots__count'>{indexLoading ? 'Loading GitHub library…' : (FEATURED_BOTS.length + indexBots.length).toLocaleString() + ' available bots'}</div>
             </header>
 
             <div className='free-bots__notice'>
@@ -102,18 +130,19 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
             <div className='free-bots__tools'>
                 <input
-                    aria-label='Search community bots'
-                    placeholder='Search bot, creator, contract or market…'
+                    aria-label='Search free bots'
+                    placeholder='Search bot name or source…'
                     value={search}
-                    onChange={event => setSearch(event.target.value)}
+                    onChange={event => { setSearch(event.target.value); setPage(1); }}
                 />
                 <div className='free-bots__filters' role='group' aria-label='Filter bots'>
-                    <button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All bots</button>
-                    <button className={filter === 'digits' ? 'active' : ''} onClick={() => setFilter('digits')}>Digit bots</button>
-                    <button className={filter === 'rise-fall' ? 'active' : ''} onClick={() => setFilter('rise-fall')}>Rise/Fall</button>
+                    <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setPage(1); }}>All bots</button>
+                    <button className={filter === 'digits' ? 'active' : ''} onClick={() => { setFilter('digits'); setPage(1); }}>Digit bots</button>
+                    <button className={filter === 'rise-fall' ? 'active' : ''} onClick={() => { setFilter('rise-fall'); setPage(1); }}>Rise/Fall</button>
                 </div>
             </div>
 
+            {indexError && <div className='free-bots__message' role='status'>The additional GitHub bot library could not be loaded: {indexError}</div>}
             {message && <div className='free-bots__message' role='status'>{message}</div>}
 
             <section className='free-bots__grid'>
@@ -126,12 +155,14 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                             </span>
                         </div>
                         <h2>{bot.name}</h2>
-                        <p className='free-bots__creator'>By {bot.creator}</p>
+                        <p className='free-bots__creator'>Source: {bot.repository}</p>
                         <p className='free-bots__description'>{bot.description}</p>
                         <dl>
                             <div><dt>Market</dt><dd>{bot.market}</dd></div>
                             <div><dt>Configured symbol</dt><dd>{bot.symbol}</dd></div>
+                            <div><dt>License</dt><dd>{bot.licenseLabel || 'See source repository'}</dd></div>
                             <div><dt>Demo test</dt><dd>Not tested yet</dd></div>
+                            {bot.riskGrade && <div><dt>ORSTAC risk grade</dt><dd>{bot.riskGrade}</dd></div>}
                         </dl>
                         <div className='free-bots__actions'>
                             <button
@@ -139,14 +170,22 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                                 disabled={loadingId !== '' && loadingId !== bot.id}
                                 onClick={() => loadBot(bot)}
                             >
-                                {loadingId === bot.id ? 'Loading original XML…' : 'Load in Bot Builder'}
+                                {loadingId === bot.id ? 'Loading original XML…' : 'Load Bot'}
                             </button>
-                            <a href={bot.sourceUrl} target='_blank' rel='noreferrer'>Creator's source</a>
+                            <a href={bot.sourceUrl} target='_blank' rel='noreferrer'>Original GitHub file</a>
                         </div>
                     </article>
                 ))}
-                {!visibleBots.length && <div className='free-bots__empty'>No community bots match that search.</div>}
+                {!visibleBots.length && <div className='free-bots__empty'>No bots match that search.</div>}
             </section>
+            <div className='free-bots__pagination'>
+                <span>Showing {filteredBots.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredBots.length)} of {filteredBots.length.toLocaleString()}</span>
+                <div>
+                    <button disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>Previous</button>
+                    <span>Page {page} / {totalPages}</span>
+                    <button disabled={page >= totalPages} onClick={() => setPage(value => Math.min(totalPages, value + 1))}>Next</button>
+                </div>
+            </div>
         </main>
     );
 };
