@@ -38,7 +38,13 @@ const EntryScanner = () => {
     const [feedStatus, setFeedStatus] = useState('Connecting to live tick feed…');
     const [input, setInput] = useState('');
     const [sound, setSound] = useState(true);
-    const windowRef = useRef(windowN);\n    const filterRef = useRef(filter);\n    const soundRef = useRef(sound);\n    windowRef.current = windowN;\n    filterRef.current = filter;\n    soundRef.current = sound;\n    const [messages, setMessages] = useState<Message[]>([
+    const windowRef = useRef(windowN);
+    const filterRef = useRef(filter);
+    const soundRef = useRef(sound);
+    windowRef.current = windowN;
+    filterRef.current = filter;
+    soundRef.current = sound;
+    const [messages, setMessages] = useState<Message[]>([
         { role: 'assistant', text: 'Entry Scanner is ready. Ask me to scan, choose a tick window, or filter a rule such as Over 3 or Under 7. I only report conditions calculated from the live Volatility tick feed.' },
     ]);
 
