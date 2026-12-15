@@ -2,8 +2,8 @@ import React from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import Text from '@/components/shared_ui/text';
-import { useStore } from '@/hooks/useStore';
 import { useApiBase } from '@/hooks/useApiBase';
+import { useStore } from '@/hooks/useStore';
 import { localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import OnboardTourHandler from '../tutorials/dbot-tours/onboarding-tour';
@@ -23,7 +23,12 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
     const { isDesktop, isTablet } = useDevice();
     const { activeLoginid } = useApiBase();
     const currentHour = new Date().getHours();
-    const timeGreeting = currentHour < 12 ? localize('Good morning') : currentHour < 18 ? localize('Good afternoon') : localize('Good evening');
+    const timeGreeting =
+        currentHour < 12
+            ? localize('Good morning')
+            : currentHour < 18
+              ? localize('Good afternoon')
+              : localize('Good evening');
 
     return (
         <React.Fragment>
