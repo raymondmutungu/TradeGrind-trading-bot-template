@@ -14,6 +14,7 @@ type FreeBotsProps = {
 };
 
 const botXmlCache = new Map<string, Promise<string>>();
+const preparedBotXmlCache = new Map<string, string>();
 
 const fetchOriginalBotXml = (url: string): Promise<string> => {
     const cached = botXmlCache.get(url);
@@ -199,7 +200,13 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const importOriginalBot = async (bot: FreeBot, xmlText: string) => {
         validateBotXml(bot, xmlText);
         const active = await waitForWorkspace();
-        const compatibleXmlText = prepareCompatibleDbotXml(active.blockly, xmlText);
+        // Legacy conversion is CPU-heavy for indicator-rich bots. Cache the prepared
+        // DBot XML by source URL so loading the same bot again skips that conversion.
+        let compatibleXmlText = preparedBotXmlCache.get(bot.rawUrl);
+        if (!compatibleXmlText) {
+            compatibleXmlText = prepareCompatibleDbotXml(active.blockly, xmlText);
+            preparedBotXmlCache.set(bot.rawUrl, compatibleXmlText);
+        }
         const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         const legacyConvertibleTypes = new Set([
             'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
