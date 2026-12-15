@@ -12,8 +12,14 @@ const navigation_items = [
 ];
 
 export const MenuItems = observer(() => {
-    const { client, dashboard } = useStore();
-    if (!client?.is_logged_in) return null;
+    // The store can be null while the application is initializing.
+    // Keep the header safe during that period and render navigation only
+    // when both the authenticated client and dashboard store are available.
+    const store = useStore();
+    const client = store?.client;
+    const dashboard = store?.dashboard;
+
+    if (!client?.is_logged_in || !dashboard) return null;
 
     return (
         <nav className='tradegrind-nav' aria-label={localize('Main navigation')}>
