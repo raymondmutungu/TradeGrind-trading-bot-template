@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import Text from '@/components/shared_ui/text';
 import { useStore } from '@/hooks/useStore';
+import { useApiBase } from '@/hooks/useApiBase';
 import { localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import OnboardTourHandler from '../tutorials/dbot-tours/onboarding-tour';
@@ -20,6 +21,9 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
     const { active_tab, active_tour } = dashboard;
     const has_dashboard_strategies = !!dashboard_strategies?.length;
     const { isDesktop, isTablet } = useDevice();
+    const { activeLoginid } = useApiBase();
+    const currentHour = new Date().getHours();
+    const timeGreeting = currentHour < 12 ? localize('Good morning') : currentHour < 18 ? localize('Good afternoon') : localize('Good evening');
 
     return (
         <React.Fragment>
@@ -38,6 +42,17 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                 'tab__dashboard__header--listed': isDesktop && has_dashboard_strategies,
                             })}
                         >
+                            {client.is_logged_in && activeLoginid && (
+                                <Text
+                                    className='tradegrind-greeting'
+                                    as='p'
+                                    color='prominent'
+                                    size={isDesktop ? 'xs' : 'xxs'}
+                                    weight='bold'
+                                >
+                                    {`${timeGreeting}, ${activeLoginid} 👋`}
+                                </Text>
+                            )}
                             {!has_dashboard_strategies && (
                                 <Text
                                     className='title'
