@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
-import { fetchExternalGitHubBots, parseOrstacIndex } from './github-sources';
+import { parseOrstacIndex } from './github-sources';
+import { EXTERNAL_GITHUB_BOTS } from './external-manifest';
 import './free-bots.scss';
 
 type FreeBotsProps = {
@@ -31,15 +32,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 if (!cancelled) setIndexError(error instanceof Error ? error.message : 'ORSTAC index unavailable.');
                 return [];
             });
-        const otherRepositoriesRequest = fetchExternalGitHubBots().catch(error => {
-            if (!cancelled) setIndexError(error instanceof Error ? error.message : 'Additional GitHub repositories unavailable.');
-            return [];
-        });
-
-        Promise.all([orstacRequest, otherRepositoriesRequest]).then(([orstacBots, externalBots]) => {
+        orstacRequest.then(orstacBots => {
             if (cancelled) return;
             const unique = new Map<string, FreeBot>();
-            [...orstacBots, ...externalBots].forEach(bot => unique.set(bot.id, bot));
+            [...orstacBots, ...EXTERNAL_GITHUB_BOTS].forEach(bot => unique.set(bot.id, bot));
             setIndexBots(Array.from(unique.values()));
             setIndexLoading(false);
         });
