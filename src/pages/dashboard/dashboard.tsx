@@ -68,7 +68,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                     lineHeight='xxl'
                                     weight='bold'
                                 >
-                                    {localize('Your trading workspace')}
+                                    {localize('Welcome to TradeGrind')}
                                 </Text>
                             )}
                             <Text
@@ -79,7 +79,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                 className={classNames('subtitle', { 'subtitle__has-list': has_dashboard_strategies })}
                             >
                                 {localize(
-                                    'Build, load, and manage your Deriv trading bots from one workspace.'
+                                    'Your space to build, test, and manage trading bots. Start with a strategy, shape it in the Bot Builder, and make your next trading idea happen.'
                                 )}
                             </Text>
                         </div>
