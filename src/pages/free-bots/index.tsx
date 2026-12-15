@@ -155,6 +155,15 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const convertedDom = isAlreadyDbot
             ? sourceDom.documentElement
             : new BlockConversion().convertStrategy(sourceDom.documentElement, null);
+        const realBlockIds = Array.from(convertedDom.querySelectorAll('block[id]')).map(node => node.getAttribute('id') || '');
+        const duplicateBlockIds = realBlockIds.filter((id, index) => realBlockIds.indexOf(id) !== index);
+        if (duplicateBlockIds.length) {
+            throw new Error(
+                'This XML repeats real Blockly block IDs (' + Array.from(new Set(duplicateBlockIds)).slice(0, 5).join(', ') +
+                '). It has been held back because the workspace cannot safely guarantee every connection.'
+            );
+        }
+
         const convertedCounts = new Map<string, number>();
         Array.from(convertedDom.querySelectorAll('block[type], shadow[type]')).forEach(node => {
             const type = node.getAttribute('type') || '';
@@ -260,6 +269,62 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         if (result?.error) throw new Error(result.error);
 
         const loadedBlocks = active.workspace.getAllBlocks(false);
+        const importedDom = new DOMParser().parseFromString(compatibleXmlText, 'text/xml').documentElement;
+        const expectedBlocks = Array.from(importedDom.querySelectorAll('block[type]'));
+        const actualStrategyBlocks = loadedBlocks.filter((block: any) =>
+            !(typeof block.isShadow === 'function' ? block.isShadow() : block.isShadow_)
+        );
+        const expectedTypeCounts = new Map<string, number>();
+        const actualTypeCounts = new Map<string, number>();
+        expectedBlocks.forEach((block: Element) => {
+            const type = block.getAttribute('type') || '';
+            expectedTypeCounts.set(type, (expectedTypeCounts.get(type) || 0) + 1);
+        });
+        actualStrategyBlocks.forEach((block: any) => {
+            actualTypeCounts.set(block.type, (actualTypeCounts.get(block.type) || 0) + 1);
+        });
+        const missingBlockTypes = Array.from(expectedTypeCounts.entries())
+            .filter(([type, count]) => (actualTypeCounts.get(type) || 0) < count)
+            .map(([type, count]) => type + ' (expected ' + count + ', loaded ' + (actualTypeCounts.get(type) || 0) + ')');
+
+        // Verify every original block-to-block edge survived Blockly's actual workspace import.
+        const tagName = (element: Element) => element.localName || element.tagName;
+        const expectedEdges: Array<{ parentId: string; childId: string; childType: string; kind: string; inputName: string }> = [];
+        Array.from(importedDom.querySelectorAll('block[id]')).forEach((parent: Element) => {
+            Array.from(parent.children).forEach((connection: Element) => {
+                const kind = tagName(connection);
+                if (!['next', 'value', 'statement'].includes(kind)) return;
+                const child = Array.from(connection.children).find(element => tagName(element) === 'block');
+                if (!child) return;
+                expectedEdges.push({
+                    parentId: parent.getAttribute('id') || '',
+                    childId: child.getAttribute('id') || '',
+                    childType: child.getAttribute('type') || '',
+                    kind,
+                    inputName: connection.getAttribute('name') || '',
+                });
+            });
+        });
+        const missingConnections = expectedEdges.filter(edge => {
+            if (!edge.parentId) return false;
+            const parent = active.workspace.getBlockById(edge.parentId);
+            if (!parent) return true;
+            const child = edge.kind === 'next'
+                ? parent.getNextBlock?.()
+                : parent.getInputTargetBlock?.(edge.inputName);
+            return !child || child.type !== edge.childType || (edge.childId && child.id !== edge.childId);
+        }).slice(0, 12);
+
+        if (missingBlockTypes.length || missingConnections.length) {
+            await active.workspace.asyncClear();
+            throw new Error(
+                'The DBot importer did not preserve the complete original strategy. ' +
+                (missingBlockTypes.length ? 'Missing blocks: ' + missingBlockTypes.join(', ') + '. ' : '') +
+                (missingConnections.length ? missingConnections.length + ' original block connection(s) were not preserved. ' : '') +
+                'The incomplete workspace was cleared; this bot is not safe to run.'
+            );
+        }
+
         const tradeDefinition = loadedBlocks.find((block: any) => block.type === 'trade_definition' && !block.getParent?.());
         const beforePurchase = loadedBlocks.find((block: any) => block.type === 'before_purchase' && !block.getParent?.());
         const hasAncestorType = (block: any, ancestorType: string) => {
