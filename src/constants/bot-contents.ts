@@ -17,7 +17,8 @@ export const DBOT_TABS: TDashboardTabIndex = Object.freeze({
     CHART: 2,
     MARKET_SCANNER: 3,
     GOLD_SCANNER: 4,
-    TUTORIAL: 5,
+    ENTRY_SCANNER: 5,
+    TUTORIAL: 6,
 });
 
 export const MAX_STRATEGIES = 10;
