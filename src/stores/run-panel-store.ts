@@ -16,6 +16,7 @@ import { TStores } from '@deriv/stores/types';
 import { localize } from '@deriv-com/translations';
 import { TDbot } from 'Types';
 import RootStore from './root-store';
+import { getAccountId, isDemoAccount } from '@/utils/account-helpers';
 
 export type TContractState = {
     buy?: Buy;
@@ -108,6 +109,7 @@ export default class RunPanelStore {
     is_sell_requested = false;
     show_bot_stop_message = false;
     is_contract_buying_in_progress = false;
+    private real_account_run_confirmed = false;
 
     run_id = '';
     onOkButtonClick: (() => void) | null = null;
@@ -160,6 +162,14 @@ export default class RunPanelStore {
     };
 
     onRunButtonClick = async () => {
+        const activeLoginid = getAccountId() || '';
+        if (!isDemoAccount(activeLoginid) && !this.real_account_run_confirmed) {
+            this.showRealAccountDialog();
+            return;
+        }
+        // The confirmation applies to one explicit Run click only.
+        this.real_account_run_confirmed = false;
+
         let timer_counter = 1;
         if (window.sendRequestsStatistic) {
             performance.clearMeasures();
@@ -393,11 +403,19 @@ export default class RunPanelStore {
     };
 
     showRealAccountDialog = () => {
-        this.onOkButtonClick = this.onCloseDialog;
-        this.onCancelButtonClick = null;
+        this.onOkButtonClick = () => {
+            this.is_dialog_open = false;
+            this.real_account_run_confirmed = true;
+            void this.onRunButtonClick();
+        };
+        this.onCancelButtonClick = this.onCloseDialog;
         this.dialog_options = {
-            title: localize("Deriv Bot isn't quite ready for real accounts"),
-            message: localize('Please switch to your demo account to run your Deriv Bot.'),
+            title: localize('Confirm real-account bot trading'),
+            message: localize('You selected a real Deriv account. This bot can place live contracts and lose real money. Demo testing is recommended. Continue with this one Run action?'),
+            ok_button_text: localize('Confirm and Run'),
+            cancel_button_text: localize('Cancel'),
+            dismissable: false,
+            is_closed_on_cancel: false,
         };
         this.is_dialog_open = true;
     };
