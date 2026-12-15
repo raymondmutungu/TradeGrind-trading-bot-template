@@ -36,19 +36,23 @@ def git_checkout(repo: str, branch: str, sparse: bool, dest: Path) -> None:
     subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", *patterns],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
+def localname(tag):
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
 def block_elements(root):
-    return [e for e in root.iter() if e.tag in ("block", "shadow")]
+    return [e for e in root.iter() if localname(e.tag) in ("block", "shadow")]
 
 def connection_errors(root):
     errors = []
     for node in root.iter():
-        if node.tag in ("next", "value", "statement"):
-            children = [c for c in list(node) if c.tag in ("block", "shadow")]
-            blocks = [c for c in children if c.tag == "block"]
-            shadows = [c for c in children if c.tag == "shadow"]
-            valid = (len(blocks) == 1 and len(shadows) <= 1) if node.tag == "value" else (len(blocks) == 1 and not shadows)
+        if localname(node.tag) in ("next", "value", "statement"):
+            connection = localname(node.tag)
+            children = [c for c in list(node) if localname(c.tag) in ("block", "shadow")]
+            blocks = [c for c in children if localname(c.tag) == "block"]
+            shadows = [c for c in children if localname(c.tag) == "shadow"]
+            valid = (len(blocks) == 1 and len(shadows) <= 1) if connection == "value" else (len(blocks) == 1 and not shadows)
             if not valid:
-                errors.append(f"{node.tag} connection has {len(blocks)} block and {len(shadows)} shadow children")
+                errors.append(f"{connection} connection has {len(blocks)} block and {len(shadows)} shadow children")
     return errors
 
 def has_path(node, tags):
@@ -72,7 +76,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
         row["issues"].append(f"XML parse error: {exc}")
         return row
     root = tree.getroot()
-    if root.tag.lower() != "xml":
+    if localname(root.tag).lower() != "xml":
         row["status"] = "FAIL_ROOT"
         row["issues"].append(f"Expected <xml>, got <{root.tag}>")
         return row
@@ -94,7 +98,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
     normalized = [LEGACY_MAP.get(t, t) for t in raw_types]
     counts = Counter(normalized)
     missing = sorted(t for t in REQUIRED if counts[t] == 0)
-    if missing:
+    if not row["legacy"] and missing:
         row["issues"].append("Missing required DBot blocks: " + ", ".join(missing))
 
     # Check the mandatory parent/child wiring on native DBot XML. Legacy XML
@@ -103,8 +107,8 @@ def audit_file(path: Path, repo: str, supported: set[str]):
         trade = next((b for b in blocks if b.get("type") == "trade_definition" and b.tag == "block"), None)
         before = next((b for b in blocks if b.get("type") == "before_purchase" and b.tag == "block"), None)
         def statement_child(parent, name, expected):
-            stmt = next((x for x in list(parent or []) if x.tag == "statement" and x.get("name") == name), None)
-            child = next((x for x in list(stmt or []) if x.tag == "block"), None) or next((x for x in list(stmt or []) if x.tag == "shadow"), None)
+            stmt = next((x for x in list(parent or []) if localname(x.tag) == "statement" and x.get("name") == name), None)
+            child = next((x for x in list(stmt or []) if localname(x.tag) == "block"), None) or next((x for x in list(stmt or []) if localname(x.tag) == "shadow"), None)
             return child is not None and child.get("type") == expected
         if not trade or not statement_child(trade, "TRADE_OPTIONS", "trade_definition_market"):
             row["issues"].append("trade_definition -> TRADE_OPTIONS -> trade_definition_market is not connected")
