@@ -25,7 +25,8 @@ const InfoPanel = observer(() => {
     } = dashboard;
     const switchTab = (link: boolean, label: string, faq_id: string) => {
         const tutorial_link = link ? setActiveTab(DBOT_TABS.TUTORIAL) : null;
-        const tutorial_label = label === 'Guide' ? setActiveTabTutorial(0) : setActiveTabTutorial(1);
+        const is_guide = label === 'Getting started' || label === 'Guide';
+        const tutorial_label = is_guide ? setActiveTabTutorial(0) : setActiveTabTutorial(1);
         setFaqTitle(faq_id);
         return {
             tutorial_link,
