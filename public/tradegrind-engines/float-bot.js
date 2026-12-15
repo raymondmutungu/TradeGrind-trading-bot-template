@@ -33,7 +33,7 @@
   function build() {
     el = document.createElement('aside'); el.className = 'gbot'; el.id = 'goldBot';
     el.innerHTML = `
-<header id="gbHead"><span class="gb-title">🤖 GOLD SCANNER</span><span class="gb-pill" id="gbPill">IDLE</span><button type="button" id="gbMin" aria-label="Minimise">−</button></header>
+<header id="gbHead"><span class="gb-title">✦ PRO AI</span><span class="gb-pill" id="gbPill">IDLE</span><button type="button" id="gbMin" aria-label="Minimise">−</button></header>
 <div class="gb-body" id="gbBody">
   <div class="gb-row">
     <label>Stake<input id="gbStake" type="number" min="0.35" step="0.01"></label>
