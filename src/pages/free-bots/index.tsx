@@ -147,6 +147,15 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             'purchase',
         ];
         const missing = requiredBlocks.filter(type => !convertedDom.querySelector('block[type="' + type + '"]'));
+
+        // These are DBot's mandatory structural blocks, not user strategy logic.
+        // DBot rejects a workspace when any of them is disabled, so normalize
+        // only their enabled state while preserving every strategy block/value.
+        requiredBlocks.forEach(type => {
+            convertedDom.querySelectorAll('block[type="' + type + '"]').forEach(block => {
+                block.removeAttribute('disabled');
+            });
+        });
         if (missing.length) {
             throw new Error(
                 'This older bot cannot yet be converted into a complete DBot workspace. Missing after conversion: ' +
@@ -208,22 +217,41 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const loadedBlocks = active.workspace.getAllBlocks(false);
         const tradeDefinition = loadedBlocks.find((block: any) => block.type === 'trade_definition' && !block.getParent?.());
         const beforePurchase = loadedBlocks.find((block: any) => block.type === 'before_purchase' && !block.getParent?.());
+        const hasAncestorType = (block: any, ancestorType: string) => {
+            let parent = block.getParent?.() || block.parentBlock_ || null;
+            while (parent) {
+                if (parent.type === ancestorType) return true;
+                parent = parent.getParent?.() || parent.parentBlock_ || null;
+            }
+            return false;
+        };
         const hasTradeOptions = loadedBlocks.some((block: any) =>
-            block.type === 'trade_definition_tradeoptions' && block.isDescendantOf?.('trade_definition')
+            block.type === 'trade_definition_tradeoptions' && hasAncestorType(block, 'trade_definition') && !block.disabled
         );
         const hasPurchase = loadedBlocks.some((block: any) =>
-            block.type === 'purchase' && block.isDescendantOf?.('before_purchase')
+            block.type === 'purchase' && hasAncestorType(block, 'before_purchase') && !block.disabled
         );
         const hasMarket = loadedBlocks.some((block: any) =>
-            block.type === 'trade_definition_market' && block.isDescendantOf?.('trade_definition')
+            block.type === 'trade_definition_market' && hasAncestorType(block, 'trade_definition') && !block.disabled
         );
         const hasTradeType = loadedBlocks.some((block: any) =>
-            block.type === 'trade_definition_tradetype' && block.isDescendantOf?.('trade_definition')
+            block.type === 'trade_definition_tradetype' && hasAncestorType(block, 'trade_definition') && !block.disabled
         );
         const hasContractType = loadedBlocks.some((block: any) =>
-            block.type === 'trade_definition_contracttype' && block.isDescendantOf?.('trade_definition')
+            block.type === 'trade_definition_contracttype' && hasAncestorType(block, 'trade_definition') && !block.disabled
         );
-        if (!loadedBlocks.length || !tradeDefinition || !beforePurchase || !hasTradeOptions || !hasPurchase || !hasMarket || !hasTradeType || !hasContractType) {
+        if (
+            !loadedBlocks.length ||
+            !tradeDefinition ||
+            tradeDefinition.disabled ||
+            !beforePurchase ||
+            beforePurchase.disabled ||
+            !hasTradeOptions ||
+            !hasPurchase ||
+            !hasMarket ||
+            !hasTradeType ||
+            !hasContractType
+        ) {
             throw new Error(
                 'DBot did not create all required connected sections. The workspace is incomplete and this bot is not marked as compatible.'
             );
