@@ -163,7 +163,7 @@ export default class RunPanelStore {
 
     onRunButtonClick = async () => {
         const activeLoginid = getAccountId() || '';
-        if (!isDemoAccount(activeLoginid) && !this.real_account_run_confirmed) {
+        if (this.core.client.is_logged_in && !isDemoAccount(activeLoginid) && !this.real_account_run_confirmed) {
             this.showRealAccountDialog();
             return;
         }
