@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Text from '@/components/shared_ui/text';
 import { DBOT_TABS } from '@/constants/bot-contents';
 import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
-import { parseOrstacIndex } from './orstac-index';
+import { fetchExternalGitHubBots, parseOrstacIndex } from './github-sources';
 import './free-bots.scss';
 
 type FreeBotsProps = {
@@ -21,20 +21,28 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     useEffect(() => {
         let cancelled = false;
-        fetch(ORSTAC_INDEX_URL, { cache: 'no-store' })
+        const orstacRequest = fetch(ORSTAC_INDEX_URL, { cache: 'no-store' })
             .then(response => {
-                if (!response.ok) throw new Error('GitHub bot index returned HTTP ' + response.status + '.');
+                if (!response.ok) throw new Error('ORSTAC index returned HTTP ' + response.status + '.');
                 return response.text();
             })
-            .then(markdown => {
-                const bots = parseOrstacIndex(markdown);
-                if (!bots.length) throw new Error('No XML bot links were found in the ORSTAC index.');
-                if (!cancelled) { setIndexBots(bots); setIndexError(''); }
-            })
+            .then(parseOrstacIndex)
             .catch(error => {
-                if (!cancelled) setIndexError(error instanceof Error ? error.message : 'Unable to load the GitHub bot index.');
-            })
-            .finally(() => { if (!cancelled) setIndexLoading(false); });
+                if (!cancelled) setIndexError(error instanceof Error ? error.message : 'ORSTAC index unavailable.');
+                return [];
+            });
+        const otherRepositoriesRequest = fetchExternalGitHubBots().catch(error => {
+            if (!cancelled) setIndexError(error instanceof Error ? error.message : 'Additional GitHub repositories unavailable.');
+            return [];
+        });
+
+        Promise.all([orstacRequest, otherRepositoriesRequest]).then(([orstacBots, externalBots]) => {
+            if (cancelled) return;
+            const unique = new Map<string, FreeBot>();
+            [...orstacBots, ...externalBots].forEach(bot => unique.set(bot.id, bot));
+            setIndexBots(Array.from(unique.values()));
+            setIndexLoading(false);
+        });
         return () => { cancelled = true; };
     }, []);
 
