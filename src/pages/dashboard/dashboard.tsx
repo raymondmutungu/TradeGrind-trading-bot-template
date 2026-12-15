@@ -18,7 +18,7 @@ type TMobileIconGuide = {
 const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
     const { load_modal, dashboard, client } = useStore();
     const { dashboard_strategies } = load_modal;
-    const { active_tab, active_tour } = dashboard;
+    const { active_tab, active_tour, is_info_panel_visible, setInfoPanelVisibility } = dashboard;
     const has_dashboard_strategies = !!dashboard_strategies?.length;
     const { isDesktop, isTablet } = useDevice();
     const { activeLoginid } = useApiBase();
@@ -47,7 +47,16 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
                                 'tab__dashboard__header--listed': isDesktop && has_dashboard_strategies,
                             })}
                         >
-                            <div className='tradegrind-dashboard-eyebrow'>TRADEGRIND <span>•</span> DERIV BOT WORKSPACE</div>
+                            <div className='tradegrind-dashboard-eyebrow'>TRADEGRIND <span>•</span> YOUR TRADING WORKSPACE</div>
+                            {!is_info_panel_visible && isDesktop && (
+                                <button
+                                    type='button'
+                                    className='tradegrind-help-toggle'
+                                    onClick={() => setInfoPanelVisibility(true)}
+                                >
+                                    {localize('Open TradeGrind guide & FAQs')}
+                                </button>
+                            )}
                             {client.is_logged_in && activeLoginid && (
                                 <Text
                                     className='tradegrind-greeting'
