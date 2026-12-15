@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api_base } from '@/external/bot-skeleton/services/api/api-base';
+import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useApiBase } from '@/hooks/useApiBase';
 import Text from '@/components/shared_ui/text';
 import { Localize, localize } from '@deriv-com/translations';
@@ -34,7 +35,7 @@ const MarketScanner = () => {
 
         const available = (api_base.active_symbols || [])
             .filter((item: TSymbol & { market?: string; is_trading_suspended?: boolean }) =>
-                item.market === 'synthetic_index' && item.symbol && !item.is_trading_suspended
+                (item.market === 'synthetic_index' || item.symbol?.startsWith('R_') || item.symbol?.startsWith('1HZ')) && item.symbol && !item.is_trading_suspended
             )
             .slice(0, 6)
             .map((item: TSymbol) => ({
@@ -106,7 +107,7 @@ const MarketScanner = () => {
                 <span className='tradegrind-scanner__eyebrow'>TRADEGRIND INTELLIGENCE</span>
                 <Text as='h2' size='xl' weight='bold'><Localize i18n_default_text='Market Scanner' /></Text>
                 <Text as='p' size='s'><Localize i18n_default_text='Live synthetic index prices from your Deriv connection. This view reports market data, not trade signals.' /></Text>
-                <div className='tradegrind-scanner__status'><span /> {connectionStatus === 'OPENED' ? localize('Live feed connected') : localize('Connecting to market feed')}</div>
+                <div className='tradegrind-scanner__status'><span /> {connectionStatus === CONNECTION_STATUS.OPENED ? localize('Live feed connected') : localize('Connecting to market feed')}</div>
             </div>
             {error && <div className='tradegrind-scanner__notice'>{error}</div>}
             <div className='tradegrind-scanner__grid'>
