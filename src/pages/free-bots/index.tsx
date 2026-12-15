@@ -45,8 +45,8 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     const allBots = useMemo(() => [...FEATURED_BOTS, ...indexBots], [indexBots]);
     const filteredBots = useMemo(() => allBots.filter(bot => {
         const matchesFilter = filter === 'all'
-            || (filter === 'digits' && bot.contract.toLowerCase().includes('digits'))
-            || (filter === 'rise-fall' && bot.contract.toLowerCase().includes('rise/fall'));
+            || (filter === 'reviewed' && bot.sourceStatus === 'source-inspected')
+            || (filter === 'pending' && bot.sourceStatus === 'source-found-review-pending');
         const term = search.trim().toLowerCase();
         const matchesSearch = !term || [bot.name, bot.creator, bot.repository, bot.contract, bot.symbol]
             .some(value => value.toLowerCase().includes(term));
@@ -139,7 +139,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             </header>
 
             <div className='free-bots__notice'>
-                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems.
+                <strong>Important:</strong> These are original strategies from their listed GitHub sources, not TradeGrind-created bots or verified profit systems. Only source-inspected entries have had their XML structure reviewed; none is marked demo-tested yet.
                 Inspect the blocks, stake progression and stop conditions. Test on Demo before considering any real account.
             </div>
 
@@ -152,8 +152,8 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 />
                 <div className='free-bots__filters' role='group' aria-label='Filter bots'>
                     <button className={filter === 'all' ? 'active' : ''} onClick={() => { setFilter('all'); setPage(1); }}>All bots</button>
-                    <button className={filter === 'digits' ? 'active' : ''} onClick={() => { setFilter('digits'); setPage(1); }}>Digit bots</button>
-                    <button className={filter === 'rise-fall' ? 'active' : ''} onClick={() => { setFilter('rise-fall'); setPage(1); }}>Rise/Fall</button>
+                    <button className={filter === 'reviewed' ? 'active' : ''} onClick={() => { setFilter('reviewed'); setPage(1); }}>Source inspected</button>
+                    <button className={filter === 'pending' ? 'active' : ''} onClick={() => { setFilter('pending'); setPage(1); }}>Review pending</button>
                 </div>
             </div>
 
