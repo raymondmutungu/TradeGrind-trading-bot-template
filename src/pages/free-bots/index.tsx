@@ -149,7 +149,12 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
         // Use Deriv's own legacy converter once, before the user's workspace is touched.
         // Passing the converted is_dbot XML to load() prevents a second conversion pass.
-        const convertedDom = new BlockConversion().convertStrategy(sourceDom.documentElement, null);
+        const isAlreadyDbot = sourceDom.documentElement.getAttribute('is_dbot') === 'true';
+        // Native DBot XML is already in the current block format. Avoid constructing
+        // a second virtual Blockly workspace just to have the converter return it unchanged.
+        const convertedDom = isAlreadyDbot
+            ? sourceDom.documentElement
+            : new BlockConversion().convertStrategy(sourceDom.documentElement, null);
         const convertedCounts = new Map<string, number>();
         Array.from(convertedDom.querySelectorAll('block[type], shadow[type]')).forEach(node => {
             const type = node.getAttribute('type') || '';
