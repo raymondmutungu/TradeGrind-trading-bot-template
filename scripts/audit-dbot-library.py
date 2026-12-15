@@ -149,7 +149,7 @@ def main():
         try:
             s = p.read_text(encoding="utf-8", errors="ignore")
             supported.update(re.findall(r"Blockly\.Blocks\[['\"]([^'\"]+)['\"]\]", s))
-            supported.update(re.findall(r"Blockly\.Blocks\[['\"]([^'\"]+)['\"]\]\s*=", s))
+            supported.update(re.findall(r"(?:window\.)?Blockly\.Blocks\.([A-Za-z0-9_]+)\s*=", s))
         except Exception:
             pass
     supported.update(REQUIRED)
