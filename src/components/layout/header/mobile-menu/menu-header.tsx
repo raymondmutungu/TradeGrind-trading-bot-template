@@ -1,4 +1,4 @@
-// Updated to show brand logo instead of "Menu" text
+// TradeGrind brand mark in the mobile menu header
 import { ComponentProps } from 'react';
 import { BrandLogo } from '@/components/layout/app-logo/BrandLogo';
 import { LabelPairedGlobeSmRegularIcon } from '@deriv/quill-icons';
@@ -7,8 +7,6 @@ import { Text, useDevice } from '@deriv-com/ui';
 
 type TMenuHeader = {
     hideLanguageSetting: boolean;
-    // Using ComponentProps<'button'>['onClick'] for better type safety and consistency
-    // with button onClick event handlers
     openLanguageSetting: ComponentProps<'button'>['onClick'];
 };
 
@@ -18,9 +16,8 @@ const MenuHeader = ({ hideLanguageSetting, openLanguageSetting }: TMenuHeader) =
 
     return (
         <div className='mobile-menu__header'>
-            {/* [AI] Show brand logo instead of "Menu" text */}
-            <BrandLogo width={100} height={28} fill='var(--text-general)' />
-            {/* [/AI] */}
+            <BrandLogo width={36} height={36} />
+            <span className='mobile-menu__header__brand'>TradeGrind</span>
 
             {!hideLanguageSetting && (
                 <button
