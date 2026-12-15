@@ -148,6 +148,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     };
 
     return (
+        <>
         {pendingImport && (
             <div className='free-bots__modal-backdrop'>
                 <section className='free-bots__modal' role='dialog' aria-modal='true' aria-labelledby='free-bots-replace-title'>
@@ -236,6 +237,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 </div>
             </div>
         </main>
+        </>
     );
 };
 
