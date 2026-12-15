@@ -1,0 +1,37 @@
+name: DBot library integrity audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/complete-dbot-library
+    paths:
+      - scripts/audit-dbot-library.py
+      - .github/workflows/dbot-library-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out TradeGrind
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Set up Git
+        run: git --version
+      - name: Audit every XML in the connected bot sources
+        run: python scripts/audit-dbot-library.py
+      - name: Publish per-bot audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tradegrind-dbot-library-audit
+          path: dbot-library-audit.json
+          if-no-files-found: warn
+          retention-days: 30
