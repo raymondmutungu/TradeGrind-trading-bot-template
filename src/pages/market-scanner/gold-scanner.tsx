@@ -63,7 +63,7 @@ const installTradeClient = () => {
             const acc = await account();
             if (!acc.connected) {
                 throw new Error(acc.active && !acc.active.isVirtual
-                    ? 'Gold Scanner is restricted to a Deriv Demo account during testing.'
+                    ? 'Pro AI is restricted to a Deriv Demo account during testing.'
                     : 'Connect a Deriv Demo account first.');
             }
             const loginid = acc.active.loginid;
@@ -212,7 +212,7 @@ const GoldScanner = () => {
                 await loadScript(ENGINE_ROOT + 'float-bot.js');
                 if (active) setLoaded(true);
             } catch (e) {
-                if (active) setError(e instanceof Error ? e.message : 'Gold Scanner could not be loaded.');
+                if (active) setError(e instanceof Error ? e.message : 'Pro AI could not be loaded.');
             }
         };
         start();
@@ -221,7 +221,7 @@ const GoldScanner = () => {
 
     return (
         <section style={{ minHeight: '32rem', padding: '2.4rem' }}>
-            <Text as='h2' size='xl' weight='bold'>TradeGrind Gold Scanner</Text>
+            <Text as='h2' size='xl' weight='bold'>TradeGrind Pro AI</Text>
             <Text as='p' size='s' color='less-prominent'>
                 Original Prince Gila floating scanner. Its Differs, Over 0 and Under 9 selection rules,
                 tick windows and Once/Twice/Thrice entry conditions are preserved.
@@ -231,7 +231,7 @@ const GoldScanner = () => {
                 An accepted contract cannot be cancelled; Stop prevents the next entry while the current contract settles.
             </Text>
             {!isAuthorized && <Text as='p' size='s' color='less-prominent'>Connect your Deriv Demo account to start.</Text>}
-            {!loaded && !error && <Text as='p' size='s'>Loading original Gold Scanner engine…</Text>}
+            {!loaded && !error && <Text as='p' size='s'>Loading original Pro AI engine…</Text>}
             {error && <Text as='p' color='danger' size='s'>{error}</Text>}
         </section>
     );
