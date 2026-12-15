@@ -16,6 +16,7 @@ SOURCES = [
     ("kenikiara/Deriv-bots", "main", False),
     ("DerivBots/Free-Dbots", "main", False),
     ("roman-salvatore/superfree-binary-bot", "master", False),
+    ("raymondmutungu/Deriv-Trading-BotX", "main", False),
 ]
 LEGACY_MAP = {
     "bb":"bb_statement", "bba":"bba_statement", "ema":"ema_statement",
