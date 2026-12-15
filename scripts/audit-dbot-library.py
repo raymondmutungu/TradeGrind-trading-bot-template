@@ -50,7 +50,7 @@ def connection_errors(root):
             children = [c for c in list(node) if localname(c.tag) in ("block", "shadow")]
             blocks = [c for c in children if localname(c.tag) == "block"]
             shadows = [c for c in children if localname(c.tag) == "shadow"]
-            valid = (len(blocks) == 1 and len(shadows) <= 1) if connection == "value" else (len(blocks) == 1 and not shadows)
+            valid = (len(blocks) <= 1 and len(shadows) <= 1 and len(blocks) + len(shadows) >= 1) if connection == "value" else (len(blocks) == 1 and not shadows)
             if not valid:
                 errors.append(f"{connection} connection has {len(blocks)} block and {len(shadows)} shadow children")
     return errors
@@ -104,7 +104,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
     # Check the mandatory parent/child wiring on native DBot XML. Legacy XML
     # requires Deriv's converter, so it is explicitly held for importer testing.
     if not row["legacy"]:
-        trade = next((b for b in blocks if b.get("type") == "trade_definition" and b.tag == "block"), None)
+        trade = next((b for b in blocks if b.get("type") == "trade_definition" and localname(b.tag) == "block"), None)
         before = next((b for b in blocks if b.get("type") == "before_purchase" and b.tag == "block"), None)
         def statement_child(parent, name, expected):
             stmt = next((x for x in list(parent or []) if localname(x.tag) == "statement" and x.get("name") == name), None)
@@ -123,7 +123,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
 
     unknown = sorted({t for t in raw_types if t and t not in supported and t not in LEGACY_MAP})
     row["unknown_types"] = unknown
-    text = " ".join((e.text or "") for e in root.iter()).lower()
+    text = ET.tostring(root, encoding="unicode").lower()
     if any(k in text for k in ("martingale", "soros", "d'alembert", "dalembert", "gale")):
         row["risk_flags"].append("stake progression/recovery keywords; review exposure")
     if any(k in text for k in ("forex", "stock", "equity", "commodity", "crypto")):
