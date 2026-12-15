@@ -24,34 +24,59 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         return matchesFilter && matchesSearch;
     }), [filter, search]);
 
+    const waitForWorkspace = async (timeoutMs = 8000): Promise<{ blockly: any; workspace: any }> => {
+        const started = Date.now();
+        while (Date.now() - started < timeoutMs) {
+            const blockly = (window as any).Blockly || (globalThis as any).Blockly;
+            const workspace = blockly?.derivWorkspace;
+            if (workspace && !workspace.isDisposed?.()) return { blockly, workspace };
+            await new Promise(resolve => window.setTimeout(resolve, 150));
+        }
+        throw new Error('Bot Builder did not finish initializing. Open Bot Builder manually and try loading this bot again.');
+    };
+
     const loadBot = async (bot: CommunityBot) => {
         setLoadingId(bot.id);
-        setMessage('');
+        setMessage(`Fetching the original XML for "${bot.name}" from ${bot.repository}…`);
         try {
-            const response = await fetch(bot.rawUrl);
+            const response = await fetch(bot.rawUrl, { cache: 'no-store' });
             if (!response.ok) throw new Error(`Original GitHub file returned HTTP ${response.status}.`);
             const xmlText = await response.text();
-            const parsed = new DOMParser().parseFromString(xmlText, 'text/xml');
+            const parsed = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
             if (parsed.querySelector('parsererror') || parsed.documentElement?.tagName.toLowerCase() !== 'xml') {
                 throw new Error('The source did not return a valid DBot XML workspace.');
             }
-
-            const blockly = (window as any).Blockly || (globalThis as any).Blockly;
-            const workspace = blockly?.derivWorkspace;
-            const xmlApi = blockly?.Xml;
-            if (!workspace || !xmlApi?.clearWorkspaceAndLoadFromXml) {
-                throw new Error('The DBot workspace is not ready. Open Bot Builder once, then return and try again.');
+            if (!parsed.querySelector('block[type="trade"]')) {
+                throw new Error('This XML does not contain a Deriv DBot trade workspace.');
             }
 
+            const { blockly, workspace } = await waitForWorkspace();
             const existingBlocks = workspace.getAllBlocks?.(false)?.length || 0;
             if (existingBlocks && !window.confirm('Loading this community bot will replace the current Bot Builder workspace. Save your current bot first if you need it. Continue?')) {
-                setLoadingId('');
+                setMessage('Import cancelled. Your current Bot Builder workspace was not changed.');
                 return;
             }
 
-            xmlApi.clearWorkspaceAndLoadFromXml(parsed.documentElement, workspace);
+            // Activate the real DBot builder first so its Blockly workspace is visible and measured.
             handleTabChange(DBOT_TABS.BOT_BUILDER);
-            setMessage(`Loaded "${bot.name}" into Bot Builder. Review every block and setting before running it.`);
+            await new Promise(resolve => window.setTimeout(resolve, 250));
+
+            const active = await waitForWorkspace();
+            const xmlApi = active.blockly?.Xml || blockly?.Xml;
+            const xmlDom = parsed.documentElement;
+            if (typeof xmlApi?.clearWorkspaceAndLoadFromXml === 'function') {
+                xmlApi.clearWorkspaceAndLoadFromXml(xmlDom, active.workspace);
+            } else if (typeof xmlApi?.domToWorkspace === 'function') {
+                active.workspace.clear();
+                xmlApi.domToWorkspace(xmlDom, active.workspace);
+            } else {
+                throw new Error('This DBot version does not expose a supported XML import method.');
+            }
+
+            active.workspace.render?.();
+            active.workspace.resizeContents?.();
+            window.dispatchEvent(new Event('resize'));
+            setMessage(`Loaded the original "${bot.name}" XML into Bot Builder. Review its stake progression, loss recovery, stop conditions and contract settings before running. Demo-test only first.`);
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Unable to load this original bot.');
         } finally {
