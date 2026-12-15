@@ -20,7 +20,7 @@ const loadScript = (src: string) =>
         const script = document.createElement('script');
         script.src = src;
         script.async = false;
-        script.dataset.tradegrindEntry = src;
+        script.dataset.tradegrindEngine = src;
         script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
         script.onerror = () => reject(new Error(`Unable to load ${src}`));
         document.body.appendChild(script);
@@ -62,8 +62,8 @@ const EntryScanner = () => {
                     const hub = window.TickHub;
                     const logic = window.ScannerLogic;
                     if (!hub || !logic) return;
-                    const result = logic.scan([...hub.markets.values()].filter(m => m.vol), windowN);
-                    const next = result.list.filter(item => filter === 'ALL' || item.rule.id === filter);
+                    const result = logic.scan([...hub.markets.values()].filter(m => m.vol), windowRef.current);
+                    const next = result.list.filter(item => filterRef.current === 'ALL' || item.rule.id === filterRef.current).map(item => ({ ...item, lastDigit: hub.markets.get(item.symbol)?.last }));
                     const keys = new Set(next.map(item => item.key));
                     const newlyQualified = next.filter(item => !previous.has(item.key));
                     if (soundRef.current && previous.size && newlyQualified.length) {
@@ -147,11 +147,16 @@ const EntryScanner = () => {
                 </label>
                 <label style={{ fontSize: '12px' }}><input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> Sound alerts</label>
             </div>
-            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
+            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <style>{'@keyframes tgSignalPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}} @keyframes tgSignalGlow{0%,100%{box-shadow:0 0 0 rgba(0,214,143,0)}50%{box-shadow:0 0 16px rgba(0,214,143,.16)}}'}</style>\n            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 10 }}>
                 {signals.map(item => (
                     <article key={item.key} style={{ padding: 13, borderRadius: 10, border: '1px solid rgba(0,214,143,.35)', background: 'rgba(0,214,143,.06)', animation: 'tgSignalGlow 2.4s infinite' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                             <strong>{item.name}</strong><span style={{ color: '#00d68f', fontWeight: 700 }}>{item.rule.label}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 8, fontSize: 11, color: '#00d68f' }}>
+                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#00d68f', display: 'inline-block', animation: 'tgSignalPulse 1.2s infinite' }} />
+                            LIVE QUALIFICATION
+                            <span style={{ marginLeft: 'auto', color: 'var(--text-less-prominent)' }}>Last digit: {item.lastDigit ?? '—'}</span>
                         </div>
                         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-less-prominent)' }}>
                             {item.pct.map((p: any) => <span key={p.digit} style={{ marginRight: 10 }}> {p.digit}: {p.pct.toFixed(1)}%</span>)}
@@ -168,6 +173,15 @@ const EntryScanner = () => {
                 {open && <>
                     <div aria-live="polite" style={{ padding: 12, height: 210, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {messages.map((message, index) => <div key={index} style={{ alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '92%', background: message.role === 'user' ? '#12415b' : '#102b3e', borderRadius: 9, padding: '8px 10px', fontSize: 12, lineHeight: 1.45 }}>{message.text}</div>)}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '0 10px 9px' }}>
+                        {['Scan all', 'Over 3', 'Under 7', '500 ticks', 'Explain rule'].map(command => <button key={command} type='button' onClick={() => {
+                            const lower = command.toLowerCase();
+                            if (lower.includes('500')) { setWindowN(500); setMessages(current => [...current, { role: 'user', text: command }, { role: 'assistant', text: 'Tick window set to 500 ticks. Recalculating from live feed.' }]); }
+                            else if (lower.includes('over 3') || lower.includes('under 7')) { const rule = (window.ScannerLogic?.RULES || []).find(item => lower.includes(item.label.toLowerCase())); if (rule) { setFilter(rule.id); setMessages(current => [...current, { role: 'user', text: command }, { role: 'assistant', text: 'Filter applied: ' + rule.label + '.' }]); } }
+                            else if (lower.includes('explain')) { setMessages(current => [...current, { role: 'user', text: command }, { role: 'assistant', text: 'The original rule requires listed digits to be below 10%; at most one may be exactly 10%. Any listed digit above 10%, or more than one at 10%, disqualifies the market.' }]); }
+                            else { setFilter('ALL'); setMessages(current => [...current, { role: 'user', text: command }, { role: 'assistant', text: 'Showing all qualifying original Over/Under rules from the live feed.' }]); }
+                        }} style={{ border: '1px solid #28536b', borderRadius: 20, padding: '5px 8px', background: '#0c2638', color: '#cde8f5', fontSize: 10, cursor: 'pointer' }}>{command}</button>)}
                     </div>
                     <form onSubmit={e => { e.preventDefault(); submit(); }} style={{ display: 'flex', gap: 6, padding: 10, borderTop: '1px solid #17425a' }}>
                         <input value={input} onChange={e => setInput(e.target.value)} placeholder="e.g. Scan Over 3 using 500 ticks" aria-label="Scanner instruction" style={{ minWidth: 0, flex: 1, padding: 9, borderRadius: 7, border: '1px solid #28536b', background: '#061522', color: 'white' }} />
