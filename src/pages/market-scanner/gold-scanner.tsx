@@ -66,6 +66,13 @@ const installTradeClient = () => {
                     : 'Connect a Deriv Demo account first.');
             }
             const loginid = acc.active.loginid;
+            const tradeApi = api_base.api;
+            const assertSameAccount = () => {
+                const currentLoginid = String((api_base.account_info as any)?.loginid || api_base.account_id || '');
+                if (!api_base.is_authorized || !tradeApi || api_base.api !== tradeApi || tradeApi.connection.readyState !== 1 || currentLoginid !== loginid) {
+                    throw new Error('Your active Deriv account or connection changed. No further purchase was sent; reconnect and check your Deriv statement.');
+                }
+            };
             const currency = String((api_base.account_info as any)?.currency || 'USD');
             const stake = Number(body.stake);
             const duration = Number(body.duration);
@@ -86,6 +93,7 @@ const installTradeClient = () => {
                 underlying_symbol: body.symbol,
             };
             if (body.barrier !== undefined && body.barrier !== null) proposalRequest.barrier = Number(body.barrier);
+            assertSameAccount();
             const proposalResponse = await send(proposalRequest);
             if (proposalResponse?.error) throw new Error(proposalResponse.error.message || 'Deriv proposal failed.');
             const proposal = proposalResponse?.proposal;
@@ -106,7 +114,7 @@ const installTradeClient = () => {
                 listener?.unsubscribe();
                 resolveSettlement?.(contract);
             };
-            listener = api_base.api!.onMessage().subscribe((message: any) => {
+            listener = tradeApi!.onMessage().subscribe((message: any) => {
                 const data = message?.data || message;
                 const contract = data?.proposal_open_contract;
                 if (data?.msg_type === 'proposal_open_contract' && contract?.contract_id === contractId && contract.is_sold) {
@@ -115,11 +123,14 @@ const installTradeClient = () => {
             });
 
             try {
+                // Re-check immediately before purchase: the selected account may have changed while the proposal was loading.
+                assertSameAccount();
                 const buyResponse = await send({ buy: proposal.id, price: proposal.ask_price });
                 if (buyResponse?.error) throw new Error(buyResponse.error.message || 'Deriv purchase failed.');
                 contractId = buyResponse?.buy?.contract_id;
                 if (!contractId) throw new Error('Deriv did not return a contract ID.');
                 timeout = setTimeout(() => finish({ timed_out: true }), 120000);
+                assertSameAccount();
                 const subscriptionResponse = await send({ proposal_open_contract: 1, contract_id: contractId, subscribe: 1 });
                 const initialContract = subscriptionResponse?.proposal_open_contract;
                 if (initialContract?.is_sold) finish(initialContract);
@@ -140,10 +151,10 @@ const installTradeClient = () => {
                     },
                 };
             } catch (error) {
+                if (timeout) clearTimeout(timeout);
                 listener?.unsubscribe();
-                if (contractId) {
-                    try { await send({ forget_all: 'proposal_open_contract' }); } catch (_) { /* preserve original error */ }
-                }
+                // Never use forget_all on the shared DBot socket: it can cancel DBot's own contract stream.
+                // Only forget this scanner's exact subscription if Deriv returned its ID.
                 throw error;
             }
         };
