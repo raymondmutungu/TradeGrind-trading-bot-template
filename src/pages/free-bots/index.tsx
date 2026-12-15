@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Text from '@/components/shared_ui/text';
+import { DBOT_TABS } from '@/constants/bot-contents';
 import { COMMUNITY_BOTS, CommunityBot } from './catalog';
 import './free-bots.scss';
 
@@ -49,7 +50,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             }
 
             xmlApi.clearWorkspaceAndLoadFromXml(parsed.documentElement, workspace);
-            handleTabChange(1);
+            handleTabChange(DBOT_TABS.BOT_BUILDER);
             setMessage(`Loaded "${bot.name}" into Bot Builder. Review every block and setting before running it.`);
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Unable to load this original bot.');
