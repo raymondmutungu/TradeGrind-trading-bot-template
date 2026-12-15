@@ -72,4 +72,4 @@ export const FEATURED_BOTS: FreeBot[] = [
     },
 ];
 
-export const ORSTAC_INDEX_URL = 'https://raw.githubusercontent.com/alanvito1/ORSTAC/master/docs/ROBOTS_INDEX.md';
+export const ORSTAC_TREE_URL = 'https://api.github.com/repos/alanvito1/ORSTAC/git/trees/master?recursive=1';

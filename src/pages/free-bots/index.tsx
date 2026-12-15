@@ -4,8 +4,8 @@ import { DBOT_TABS } from '@/constants/bot-contents';
 import { save_types } from '@/external/bot-skeleton/constants/save-type';
 import { load as loadDbotXml } from '@/external/bot-skeleton/scratch/utils';
 import BlockConversion from '@/external/bot-skeleton/scratch/backward-compatibility';
-import { FEATURED_BOTS, FreeBot, ORSTAC_INDEX_URL } from './catalog';
-import { parseOrstacIndex } from './github-sources';
+import { FEATURED_BOTS, FreeBot, ORSTAC_TREE_URL } from './catalog';
+import { parseOrstacTree } from './github-sources';
 import { EXTERNAL_GITHUB_BOTS } from './external-manifest';
 import './free-bots.scss';
 
@@ -45,12 +45,12 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     useEffect(() => {
         let cancelled = false;
-        const orstacRequest = fetch(ORSTAC_INDEX_URL, { cache: 'no-store' })
+        const orstacRequest = fetch(ORSTAC_TREE_URL, { cache: 'no-store' })
             .then(response => {
                 if (!response.ok) throw new Error('ORSTAC index returned HTTP ' + response.status + '.');
-                return response.text();
+                return response.json();
             })
-            .then(parseOrstacIndex)
+            .then(parseOrstacTree)
             .catch(error => {
                 if (!cancelled) setIndexError(error instanceof Error ? error.message : 'ORSTAC index unavailable.');
                 return [];
@@ -155,6 +155,15 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         const convertedDom = isAlreadyDbot
             ? sourceDom.documentElement
             : new BlockConversion().convertStrategy(sourceDom.documentElement, null);
+        const realBlockIds = Array.from(convertedDom.querySelectorAll('block[id]')).map(node => node.getAttribute('id') || '');
+        const duplicateBlockIds = realBlockIds.filter((id, index) => realBlockIds.indexOf(id) !== index);
+        if (duplicateBlockIds.length) {
+            throw new Error(
+                'This XML repeats real Blockly block IDs (' + Array.from(new Set(duplicateBlockIds)).slice(0, 5).join(', ') +
+                '). It has been held back because the workspace cannot safely guarantee every connection.'
+            );
+        }
+
         const convertedCounts = new Map<string, number>();
         Array.from(convertedDom.querySelectorAll('block[type], shadow[type]')).forEach(node => {
             const type = node.getAttribute('type') || '';
@@ -260,6 +269,62 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         if (result?.error) throw new Error(result.error);
 
         const loadedBlocks = active.workspace.getAllBlocks(false);
+        const importedDom = new DOMParser().parseFromString(compatibleXmlText, 'text/xml').documentElement;
+        const expectedBlocks = Array.from(importedDom.querySelectorAll('block[type]'));
+        const actualStrategyBlocks = loadedBlocks.filter((block: any) =>
+            !(typeof block.isShadow === 'function' ? block.isShadow() : block.isShadow_)
+        );
+        const expectedTypeCounts = new Map<string, number>();
+        const actualTypeCounts = new Map<string, number>();
+        expectedBlocks.forEach((block: Element) => {
+            const type = block.getAttribute('type') || '';
+            expectedTypeCounts.set(type, (expectedTypeCounts.get(type) || 0) + 1);
+        });
+        actualStrategyBlocks.forEach((block: any) => {
+            actualTypeCounts.set(block.type, (actualTypeCounts.get(block.type) || 0) + 1);
+        });
+        const missingBlockTypes = Array.from(expectedTypeCounts.entries())
+            .filter(([type, count]) => (actualTypeCounts.get(type) || 0) < count)
+            .map(([type, count]) => type + ' (expected ' + count + ', loaded ' + (actualTypeCounts.get(type) || 0) + ')');
+
+        // Verify every original block-to-block edge survived Blockly's actual workspace import.
+        const tagName = (element: Element) => element.localName || element.tagName;
+        const expectedEdges: Array<{ parentId: string; childId: string; childType: string; kind: string; inputName: string }> = [];
+        Array.from(importedDom.querySelectorAll('block[id]')).forEach((parent: Element) => {
+            Array.from(parent.children).forEach((connection: Element) => {
+                const kind = tagName(connection);
+                if (!['next', 'value', 'statement'].includes(kind)) return;
+                const child = Array.from(connection.children).find(element => tagName(element) === 'block');
+                if (!child) return;
+                expectedEdges.push({
+                    parentId: parent.getAttribute('id') || '',
+                    childId: child.getAttribute('id') || '',
+                    childType: child.getAttribute('type') || '',
+                    kind,
+                    inputName: connection.getAttribute('name') || '',
+                });
+            });
+        });
+        const missingConnections = expectedEdges.filter(edge => {
+            if (!edge.parentId) return false;
+            const parent = active.workspace.getBlockById(edge.parentId);
+            if (!parent) return true;
+            const child = edge.kind === 'next'
+                ? parent.getNextBlock?.()
+                : parent.getInputTargetBlock?.(edge.inputName);
+            return !child || child.type !== edge.childType || (edge.childId && child.id !== edge.childId);
+        }).slice(0, 12);
+
+        if (missingBlockTypes.length || missingConnections.length) {
+            await active.workspace.asyncClear();
+            throw new Error(
+                'The DBot importer did not preserve the complete original strategy. ' +
+                (missingBlockTypes.length ? 'Missing blocks: ' + missingBlockTypes.join(', ') + '. ' : '') +
+                (missingConnections.length ? missingConnections.length + ' original block connection(s) were not preserved. ' : '') +
+                'The incomplete workspace was cleared; this bot is not safe to run.'
+            );
+        }
+
         const tradeDefinition = loadedBlocks.find((block: any) => block.type === 'trade_definition' && !block.getParent?.());
         const beforePurchase = loadedBlocks.find((block: any) => block.type === 'before_purchase' && !block.getParent?.());
         const hasAncestorType = (block: any, ancestorType: string) => {
@@ -365,7 +430,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                 <div>
                     <Text as='h1' size='xl' weight='bold'>Free Bots</Text>
                     <Text as='p' size='s' color='less-prominent'>
-                        Original Deriv DBot XML shared by bot developers and mentors. Load the untouched strategy into the existing Bot Builder.
+                        Original Deriv DBot XML shared by bot developers and mentors. Each file is checked on import; Demo testing is still required before trading.
                     </Text>
                 </div>
                 <div className='free-bots__count'>{indexLoading ? 'Loading GitHub library…' : (FEATURED_BOTS.length + indexBots.length).toLocaleString() + ' available bots'}</div>
@@ -391,6 +456,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                         </div>
                         <h2>{bot.name}</h2>
                         <p className='free-bots__creator'>Source: {bot.repository}</p>
+                        <p className='free-bots__creator'>Status: source listed — not Demo-tested</p>
                         <p className='free-bots__description'>{bot.description}</p>
                         <dl>
                             <div><dt>Market</dt><dd>{bot.market}</dd></div>
