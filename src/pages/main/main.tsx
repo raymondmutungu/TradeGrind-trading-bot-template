@@ -80,7 +80,9 @@ const AppWrapper = observer(() => {
     const { clear } = summary_card;
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
-    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'gold_scanner', 'entry_scanner', 'tutorial'];
+    const hash = ['dashboard', 'bot_builder', 'chart', 'market_scanner', 'tutorial'];
+    const [aiOpen, setAiOpen] = useState(false);
+    const [aiMode, setAiMode] = useState<'entry' | 'pro' | null>(null);
     const { isDesktop } = useDevice();
     const location = useLocation();
     const navigate = useNavigate();
@@ -422,22 +424,6 @@ const AppWrapper = observer(() => {
                                 </Suspense>
                             </div>
                             <div
-                                label={<Localize i18n_default_text='Gold Scanner' />}
-                                id='id-gold-scanner'
-                            >
-                                <Suspense fallback={<ChunkLoader message={localize('Loading Gold Scanner...')} />}>
-                                    <GoldScanner />
-                                </Suspense>
-                            </div>
-                            <div
-                                label={<Localize i18n_default_text='Entry Scanner' />}
-                                id='id-entry-scanner'
-                            >
-                                <Suspense fallback={<ChunkLoader message={localize('Loading Entry Scanner...')} />}>
-                                    <EntryScanner />
-                                </Suspense>
-                            </div>
-                            <div
                                 label={
                                     <>
                                         <LegacyGuide1pxIcon
@@ -475,6 +461,40 @@ const AppWrapper = observer(() => {
                 <TradingViewModal />
             </DesktopWrapper>
             <MobileWrapper>{!is_open && <RunPanel />}</MobileWrapper>
+            <button
+                type='button'
+                aria-label='Open TradeGrind AI'
+                onClick={() => { setAiOpen(value => !value); setAiMode(null); }}
+                style={{ position: 'fixed', zIndex: 100000, left: '50%', bottom: 22, transform: 'translateX(-50%)', width: 54, height: 54, borderRadius: '50%', border: '1px solid #d8b4fe', color: '#fff', background: 'radial-gradient(circle at 30% 25%, #c084fc, #7c3aed 62%, #4c1d95)', boxShadow: '0 0 0 5px #a855f733, 0 8px 28px #0009, 0 0 24px #a855f799', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}
+            >
+                AI<span style={{ position: 'absolute', right: 2, top: 2, width: 10, height: 10, borderRadius: '50%', background: '#22c55e', border: '2px solid #241044' }} />
+            </button>
+            {aiOpen && (
+                <div role='dialog' aria-modal='true' aria-label='TradeGrind AI' style={{ position: 'fixed', inset: 0, zIndex: 99998, background: '#050817b8', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14 }} onMouseDown={event => { if (event.target === event.currentTarget) { setAiOpen(false); setAiMode(null); } }}>
+                    <div style={{ width: 'min(760px, 100%)', maxHeight: '88vh', overflow: 'auto', position: 'relative', borderRadius: 18, border: '1px solid #8b5cf6', background: 'linear-gradient(145deg,#11152d,#080b1c)', color: '#f5f3ff', boxShadow: '0 20px 70px #000b,0 0 32px #7c3aed44', padding: 20 }}>
+                        <button type='button' aria-label='Close AI panel' onClick={() => { setAiOpen(false); setAiMode(null); }} style={{ position: 'absolute', right: 14, top: 12, border: 0, background: 'transparent', color: '#c4b5fd', fontSize: 25, cursor: 'pointer' }}>×</button>
+                        <div style={{ color: '#c4b5fd', fontWeight: 800, letterSpacing: 2, fontSize: 11 }}>TRADEGRIND INTELLIGENCE</div>
+                        <h2 style={{ margin: '5px 0 16px', fontSize: 23 }}>AI Trading Assistant</h2>
+                        {!aiMode ? (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+                                <button type='button' onClick={() => setAiMode('entry')} style={{ textAlign: 'left', borderRadius: 13, border: '1px solid #315a65', padding: 18, color: '#eafff8', background: 'linear-gradient(135deg,#102d3a,#10172c)', cursor: 'pointer' }}>
+                                    <b style={{ fontSize: 17 }}>Entry Scanner</b><p style={{ marginBottom: 0, color: '#a7c9d1', fontSize: 13 }}>Live Volatility market scanning, qualifying signals and alerts.</p>
+                                </button>
+                                <button type='button' onClick={() => setAiMode('pro')} style={{ textAlign: 'left', borderRadius: 13, border: '1px solid #8b5cf6', padding: 18, color: '#f5f3ff', background: 'linear-gradient(135deg,#27164a,#10172c)', cursor: 'pointer' }}>
+                                    <b style={{ fontSize: 17 }}>Pro AI</b><p style={{ marginBottom: 0, color: '#c4b5fd', fontSize: 13 }}>Original Gold Scanner engine, strategy configuration and automated Demo trading.</p>
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                <button type='button' onClick={() => setAiMode(null)} style={{ border: 0, background: 'transparent', color: '#c4b5fd', padding: '4px 0 12px', cursor: 'pointer' }}>← Back to AI options</button>
+                                <Suspense fallback={<ChunkLoader message={localize('Loading scanner engine...')} />}>
+                                    {aiMode === 'entry' ? <EntryScanner /> : <GoldScanner />}
+                                </Suspense>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
             <Dialog
                 cancel_button_text={cancel_button_text || localize('Cancel')}
                 className='dc-dialog__wrapper--fixed'
