@@ -46,7 +46,8 @@ import './main.scss';
 const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
 const Tutorial = lazy(() => import('../tutorials'));
 const VolatilityScanner = lazy(() => import('../market-scanner/volatility-scanner'));
-const GoldScanner = lazy(() => import('../market-scanner/gold-scanner'));\nconst EntryScanner = lazy(() => import('../market-scanner/entry-scanner'));
+const GoldScanner = lazy(() => import('../market-scanner/gold-scanner'));
+const EntryScanner = lazy(() => import('../market-scanner/entry-scanner'));
 
 const AppWrapper = observer(() => {
     const { connectionStatus } = useApiBase();
