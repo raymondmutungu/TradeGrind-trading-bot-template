@@ -93,9 +93,8 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
     const importOriginalBot = async (bot: FreeBot, xmlText: string) => {
         validateBotXml(bot, xmlText);
-        handleTabChange(DBOT_TABS.BOT_BUILDER);
         const active = await waitForWorkspace();
-        const parsed = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        const parsed = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         const legacyConvertibleTypes = new Set([
             'bb', 'bba', 'ema', 'emaa', 'lists_create_with', 'macda', 'market',
             'rsi', 'rsia', 'sma', 'smaa', 'text_join', 'trade', 'tradeOptions',
@@ -110,9 +109,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             throw new Error('This original bot uses Blockly blocks not supported by the current Deriv DBot engine: ' + unsupportedTypes.join(', ') + '. Its strategy has not been changed or partially loaded.');
         }
 
+        handleTabChange(DBOT_TABS.BOT_BUILDER);
         const result = await loadDbotXml({
             block_string: xmlText,
-            file_name: bot.name.replace(/\\.xml$/i, ''),
+            file_name: bot.name.replace(/\.xml$/i, ''),
             workspace: active.workspace,
             from: save_types.UNSAVED,
             drop_event: null,
