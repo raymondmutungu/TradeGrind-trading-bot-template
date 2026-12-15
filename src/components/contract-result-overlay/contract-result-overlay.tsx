@@ -12,7 +12,7 @@ type TContractResultOverlayProps = {
 };
 
 const ContractResultOverlay = ({ profit }: TContractResultOverlayProps) => {
-    const has_won_contract = profit >= 0;
+    const has_won_contract = profit > 0;
 
     return (
         <div
