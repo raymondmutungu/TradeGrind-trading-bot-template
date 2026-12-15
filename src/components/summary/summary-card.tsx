@@ -99,6 +99,7 @@ const SummaryCard = observer(({ contract_info, is_contract_loading, is_bot_runni
                     getCardLabels={getCardLabels}
                     is_multiplier={is_multiplier}
                     profit_loss={contract_info.profit}
+                    result={contract_info.status === 'won' || contract_info.status === 'lost' ? contract_info.status : undefined}
                     should_show_result_overlay={true}
                 >
                     <div
