@@ -85,7 +85,7 @@ const DTrader = () => {
     }, [isConnected]);
 
     useEffect(() => {
-        if (!isConnected || !contract?.contract_id) return;
+        if (!isConnected || !contract?.contract_id || !(contract.status === 'open' && !contract.is_sold && !contract.is_expired)) return;
         const listener = api_base.api?.onMessage().subscribe((response: any) => {
             const data = response?.data;
             if (data?.msg_type !== 'proposal_open_contract') return;
@@ -96,10 +96,7 @@ const DTrader = () => {
                 setBusy(false);
                 setQuote(null);
                 setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
-                if (subscriptionId && api_base.api) {
-                    void api_base.api.send({ forget: subscriptionId });
-                    setSubscriptionId(null);
-                }
+
             }
         });
         return () => listener?.unsubscribe?.();
