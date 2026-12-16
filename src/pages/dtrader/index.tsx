@@ -64,7 +64,7 @@ const DTrader = () => {
                 }
                 const available = (api_base.active_symbols || []).filter((item: TSymbol) => {
                     const code = item.underlying_symbol || item.symbol;
-                    return !!code && item.exchange_is_open !== 0 && item.exchange_is_open !== false && !item.is_trading_suspended;
+                    return !!code && /^(R_|1HZ|JD|BOOM|CRASH|STPRNG|RDBULL|RDBEAR|WLD)/i.test(code) && item.exchange_is_open !== 0 && item.exchange_is_open !== false && !item.is_trading_suspended;
                 });
                 if (!cancelled) {
                     setSymbols(available);
@@ -258,7 +258,7 @@ const DTrader = () => {
                             </select>
                         </label>
                         <label>Stake ({currency})
-                            <input type='number' min='0.35' step='0.01' value={stake} onChange={event => { setStake(event.target.value); setQuote(null); }} />
+                            <input type='number' step='any' value={stake} onChange={event => { setStake(event.target.value); setQuote(null); }} />
                         </label>
                     </div>
                     <div className='tg-dtrader__balance'><span>Available balance</span><strong>{balance.toFixed(2)} {currency}</strong></div>
