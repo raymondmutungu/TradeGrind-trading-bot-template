@@ -121,7 +121,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     };
 
     const prepareCompatibleDbotXml = (blockly: any, xmlText: string): string => {
-        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         if (sourceDom.querySelector('parsererror')) throw new Error('The original XML could not be parsed.');
 
         const sourceTypes = Array.from(sourceDom.querySelectorAll('block[type], shadow[type]'))
@@ -153,7 +153,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         // Native DBot XML is already in the current block format. Avoid constructing
         // a second virtual Blockly workspace just to have the converter return it unchanged.
         const convertedDom = isAlreadyDbot
-            ? sourceDom.documentElement
+            ? BlockConversion.prototype.updateRenamedFields(sourceDom.documentElement)
             : new BlockConversion().convertStrategy(sourceDom.documentElement, null);
         const realBlockIds = Array.from(convertedDom.querySelectorAll('block[id]')).map(node => node.getAttribute('id') || '');
         const duplicateBlockIds = realBlockIds.filter((id, index) => realBlockIds.indexOf(id) !== index);
@@ -196,19 +196,19 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         ];
         const missing = requiredBlocks.filter(type => !convertedDom.querySelector('block[type="' + type + '"]'));
 
-        // These are DBot's mandatory structural blocks, not user strategy logic.
-        // DBot rejects a workspace when any of them is disabled, so normalize
-        // only their enabled state while preserving every strategy block/value.
-        requiredBlocks.forEach(type => {
-            convertedDom.querySelectorAll('block[type="' + type + '"]').forEach(block => {
-                block.removeAttribute('disabled');
-            });
-        });
-        if (missing.length) {
+        // Never silently enable a disabled mandatory block: that would alter the source strategy.
+        // Reject it before the user's workspace is touched so the original XML remains unchanged.
+        const disabledRequiredBlocks = requiredBlocks.filter(type => type !== 'purchase').filter(type =>
+            Array.from(convertedDom.querySelectorAll('block[type="' + type + '"]')).some(
+                block => block.getAttribute('disabled') === 'true'
+            )
+        );
+        if (missing.length || disabledRequiredBlocks.length) {
             throw new Error(
-                'This older bot cannot yet be converted into a complete DBot workspace. Missing after conversion: ' +
-                missing.join(', ') +
-                '. Its original strategy has been left untouched.'
+                'This original bot cannot be loaded without changing its strategy. ' +
+                (missing.length ? 'Missing after conversion: ' + missing.join(', ') + '. ' : '') +
+                (disabledRequiredBlocks.length ? 'Disabled mandatory blocks: ' + disabledRequiredBlocks.join(', ') + '. ' : '') +
+                'Its original XML has been left untouched.'
             );
         }
 
@@ -266,7 +266,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             showIncompatibleStrategyDialog: null,
             show_snackbar: false,
         });
-        if (result?.error) throw new Error(result.error);
+        if (result?.error) {
+            await active.workspace.asyncClear();
+            throw new Error(result.error);
+        }
 
         const loadedBlocks = active.workspace.getAllBlocks(false);
         const importedDom = new DOMParser().parseFromString(compatibleXmlText, 'text/xml').documentElement;
@@ -287,19 +290,31 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             .filter(([type, count]) => (actualTypeCounts.get(type) || 0) < count)
             .map(([type, count]) => type + ' (expected ' + count + ', loaded ' + (actualTypeCounts.get(type) || 0) + ')');
 
-        // Verify every original block-to-block edge survived Blockly's actual workspace import.
+        // Verify every original block/shadow connection survived Blockly's actual workspace import.
         const tagName = (element: Element) => element.localName || element.tagName;
-        const expectedEdges: Array<{ parentId: string; childId: string; childType: string; kind: string; inputName: string }> = [];
+        const expectedEdges: Array<{
+            parentId: string;
+            childId: string;
+            childType: string;
+            childIsShadow: boolean;
+            kind: string;
+            inputName: string;
+        }> = [];
         Array.from(importedDom.querySelectorAll('block[id]')).forEach((parent: Element) => {
             Array.from(parent.children).forEach((connection: Element) => {
                 const kind = tagName(connection);
                 if (!['next', 'value', 'statement'].includes(kind)) return;
-                const child = Array.from(connection.children).find(element => tagName(element) === 'block');
+                const connectionChildren = Array.from(connection.children);
+                // A real block takes precedence over its optional shadow fallback.
+                const child =
+                    connectionChildren.find(element => tagName(element) === 'block') ||
+                    connectionChildren.find(element => tagName(element) === 'shadow');
                 if (!child) return;
                 expectedEdges.push({
                     parentId: parent.getAttribute('id') || '',
                     childId: child.getAttribute('id') || '',
                     childType: child.getAttribute('type') || '',
+                    childIsShadow: tagName(child) === 'shadow',
                     kind,
                     inputName: connection.getAttribute('name') || '',
                 });
@@ -312,7 +327,17 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             const child = edge.kind === 'next'
                 ? parent.getNextBlock?.()
                 : parent.getInputTargetBlock?.(edge.inputName);
-            return !child || child.type !== edge.childType || (edge.childId && child.id !== edge.childId);
+            const childIsShadow = child
+                ? typeof child.isShadow === 'function'
+                    ? child.isShadow()
+                    : !!child.isShadow_
+                : false;
+            return (
+                !child ||
+                child.type !== edge.childType ||
+                (edge.childId && !edge.childIsShadow && child.id !== edge.childId) ||
+                childIsShadow !== edge.childIsShadow
+            );
         }).slice(0, 12);
 
         if (missingBlockTypes.length || missingConnections.length) {
@@ -362,8 +387,9 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             !hasTradeType ||
             !hasContractType
         ) {
+            await active.workspace.asyncClear();
             throw new Error(
-                'DBot did not create all required connected sections. The workspace is incomplete and this bot is not marked as compatible.'
+                'DBot did not create all required connected sections. The incomplete workspace was cleared and this bot is not marked as compatible.'
             );
         }
         active.workspace.render?.();

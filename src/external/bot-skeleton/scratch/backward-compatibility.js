@@ -347,17 +347,20 @@ export default class BlockConversion {
         };
 
         Object.keys(renamed_fields).forEach(field_name => {
-            const el_field = xml.querySelector(`field[name="${field_name}"]`);
+            const matching_fields = Array.from(xml.getElementsByTagName('*')).filter(
+                el_field => (el_field.localName || el_field.tagName.split(':').pop()) === 'field' &&
+                    el_field.getAttribute('name') === field_name
+            );
 
-            if (el_field) {
-                const value = el_field.innerText;
+            matching_fields.forEach(el_field => {
+                const value = el_field.textContent;
 
                 Object.keys(renamed_fields[field_name]).forEach(old_name => {
                     if (value === old_name) {
-                        el_field.innerText = renamed_fields[field_name][old_name];
+                        el_field.textContent = renamed_fields[field_name][old_name];
                     }
                 });
-            }
+            });
         });
 
         return xml;
@@ -402,13 +405,20 @@ export default class BlockConversion {
     convertStrategy(strategy_node, showIncompatibleStrategyDialog) {
         // Disable events (globally) to suppress block onchange listeners from firing.
         window.Blockly.Events.disable();
+        try {
+            return this.runConversion(strategy_node, showIncompatibleStrategyDialog);
+        } finally {
+            // Always restore Blockly's global event state, including early returns and errors.
+            window.Blockly.Events.enable();
+        }
+    }
 
+    runConversion(strategy_node, showIncompatibleStrategyDialog) {
         // We only want to update renamed fields for modern strategies.
         const xml = this.updateRenamedFields(strategy_node);
 
         // Don't convert already compatible strategies.
         if (strategy_node.hasAttribute('is_dbot') && strategy_node.getAttribute('is_dbot') === 'true') {
-            window.Blockly.Events.enable();
             return xml;
         }
 
@@ -422,7 +432,6 @@ export default class BlockConversion {
             if (showIncompatibleStrategyDialog) {
                 showIncompatibleStrategyDialog();
             }
-            window.Blockly.Events.enable();
             return window.Blockly.utils.xml.textToDom('<xml />');
         }
 
@@ -527,8 +536,6 @@ export default class BlockConversion {
 
         this.workspace = null;
 
-        window.Blockly.Events.enable();
-
         return converted_xml;
     }
 
@@ -623,7 +630,7 @@ export default class BlockConversion {
                     if (field) {
                         if (field instanceof window.Blockly.FieldVariable) {
                             const variable_id = el_block_child.getAttribute('id');
-                            const variable_name = el_block_child.innerText.trim();
+                            const variable_name = el_block_child.textContent.trim();
                             const variable = window.Blockly.Variables.getOrCreateVariablePackage(
                                 this.workspace,
                                 variable_id,
@@ -633,7 +640,7 @@ export default class BlockConversion {
                             this.workspace_variables[variable.id_] = variable_name;
                             field.setValue(variable.id_);
                         } else {
-                            field.setValue(el_block_child.innerText);
+                            field.setValue(el_block_child.textContent);
                         }
                     }
                     break;

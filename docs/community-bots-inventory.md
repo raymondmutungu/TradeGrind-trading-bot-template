@@ -32,3 +32,17 @@ test each import on a Deriv Demo account before marking it usable.
 Additional public collections include DerivBots/Free-Dbots, deriv-bots/Deriv-Bots-XML,
 deriv-bots/Free-Binary-Trading-Bot-XML, and roman-salvatore/superfree-binary-bot.
 Only individually inspected files should be added to the visible catalog.
+
+## Static XML review — 2026-12-16
+
+These are source-file checks only. They are not successful workspace-import or Demo-run results.
+
+| Bot | XML format and inspected contract | Structural/source findings | Deriv Demo |
+|---|---|---|---|
+| Dollarprinter Bot — Original | A matching ORSTAC mirror copy was parsed: synthetic index R_100, digits Over/Under, DIGITOVER. The inventory's original deriv-bots URL currently returns 404, so the mirror is not treated as confirmed identical to the original. | Legacy copy has the expected trade, before-purchase, purchase and after-purchase sections; no duplicate real-block IDs. Exact source confirmation and import test pending. | Not tested |
+| 1 Tick Digit Over 2 | Legacy XML; Volatility R_50, 1-tick Digit Over 2, DIGITOVER. | 76 block/shadow nodes; BOM present; no duplicate real-block IDs. Repeated shadow fallback IDs exist and must not be mistaken for duplicate real strategy blocks. | Not tested |
+| Absolute Deriv Bot | Legacy XML; Volatility R_25, Rise/Fall CALL/PUT. | 82 block/shadow nodes; no duplicate real-block IDs. Legacy Rise/Fall field requires the existing compatibility mapping. | Not tested |
+| Digits Analyzer — MG | Native DBot XML; synthetic index R_100, Matches/Differs, DIGITDIFF. | 261 block/shadow nodes; no duplicate IDs found. Its custom tick-analysis and last-digit block definitions are present in this repository. | Not tested |
+| Premium Digit Pairing | Legacy XML; synthetic index R_100, Matches/Differs, DIGITDIFF. | 68 block/shadow nodes; no duplicate real-block IDs. Its custom last-digit-list and timeout block definitions are present. Source includes an unbounded repeat and an 11x loss-stake multiplier; preserve as-is and review carefully on Demo. | Not tested |
+
+The importer must continue to reject unsupported blocks, missing mandatory structure, lost block connections, or disabled mandatory blocks rather than silently changing a bot's strategy. A bot remains unverified until its XML loads, its blocks and connections are checked in the real workspace, and it is explicitly run on a Deriv Demo account.
