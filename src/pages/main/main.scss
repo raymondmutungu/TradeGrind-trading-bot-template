@@ -177,17 +177,25 @@
     }
 
     &__run-strategy-wrapper {
+        inset-inline-end: 1.6rem;
+        top: 1.6rem;
         z-index: 2;
 
-        // Tablets use the desktop RunStrategy component, so dock it with the desktop control.
-        // Phones keep their existing centered bottom control through MobileWrapper.
+        @include desktop-screen {
+            position: absolute;
+        }
+
+        // RunStrategy is a direct child; move only that control, not the RunPanel drawer.
+        // Tablets use the desktop component. Phones keep their existing mobile control.
         @include tablet-or-desktop-screen {
-            position: fixed;
-            left: 50%;
-            inset-inline-end: auto;
-            top: auto;
-            bottom: 2.4rem;
-            transform: translateX(-50%);
+            > .toolbar__section {
+                position: fixed;
+                left: 50%;
+                top: auto;
+                bottom: 2.4rem;
+                transform: translateX(-50%);
+                z-index: 9;
+            }
         }
 
         .animation {
