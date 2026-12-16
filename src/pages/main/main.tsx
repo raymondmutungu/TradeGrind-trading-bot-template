@@ -403,6 +403,11 @@ const AppWrapper = observer(() => {
                                             width='24px'
                                             fill='var(--text-general)'
                                         />
+                                        <Localize i18n_default_text='Bot Builder' />
+                                    </>
+                                }
+                                id='id-bot-builder'
+                            />
                             <div
                                 label={
                                     <>
@@ -420,11 +425,6 @@ const AppWrapper = observer(() => {
                                     <DTrader />
                                 </Suspense>
                             </div>
-                                        <Localize i18n_default_text='Bot Builder' />
-                                    </>
-                                }
-                                id='id-bot-builder'
-                            />
                             <div
                                 label={
                                     <>
