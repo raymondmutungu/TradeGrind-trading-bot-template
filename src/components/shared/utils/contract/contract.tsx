@@ -102,7 +102,11 @@ export const TRADE_TYPES = {
 } as const;
 
 export const getContractStatus = ({ contract_type, exit_tick_time, profit, status }: TContractInfo) => {
-    const closed_contract_status = profit && profit < 0 && exit_tick_time ? 'lost' : 'won';
+    // Deriv's final won/lost status is authoritative. Do not recalculate it from
+    // bid/profit values, which can be transient or differ for early-sold contracts.
+    if (status === 'won' || status === 'lost') return status;
+
+    const closed_contract_status = Number(profit) < 0 && exit_tick_time ? 'lost' : 'won';
     return isAccumulatorContract(contract_type)
         ? (status === 'open' && !exit_tick_time && 'open') || closed_contract_status
         : status;
@@ -279,11 +283,21 @@ export const getTimePercentage = (server_time: moment.Moment, start_time: number
 export const getGrowthRatePercentage = (growth_rate: number) => growth_rate * 100;
 
 export const getDisplayStatus = (contract_info: TContractInfo) => {
-    let status = 'purchased';
-    if (isEnded(contract_info)) {
-        status = getTotalProfit(contract_info) >= 0 ? 'won' : 'lost';
+    // Trust Deriv's terminal contract outcome before using any local calculation.
+    if (contract_info.status === 'won' || contract_info.status === 'lost') {
+        return contract_info.status;
     }
-    return status;
+
+    if (!isEnded(contract_info)) return 'purchased';
+
+    // For sold/closed contracts, use realized net profit. bid_price - buy_price
+    // is only an indicative calculation and can disagree with the settled result.
+    const realized_profit = Number(contract_info.profit);
+    if (Number.isFinite(realized_profit)) {
+        return realized_profit >= 0 ? 'won' : 'lost';
+    }
+
+    return getTotalProfit(contract_info) >= 0 ? 'won' : 'lost';
 };
 
 /**
