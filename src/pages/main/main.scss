@@ -817,3 +817,55 @@
         left: 50%;
     }
 }
+
+
+/* Final Run/Stop placement: anchor the shared control to the usable workspace,
+   not to the narrow absolutely-positioned wrapper. This same RunStrategy
+   component is used while navigating Dashboard, Bot Builder and other tabs. */
+@media (min-width: 601px) {
+    .main__run-strategy-wrapper {
+        position: fixed !important;
+        inset-inline-end: auto !important;
+        top: auto !important;
+        bottom: 5.6rem !important;
+        left: 50vw !important;
+        width: max-content;
+        height: auto;
+        z-index: 30 !important;
+        transform: none !important;
+        pointer-events: none;
+
+        > .toolbar__section {
+            position: relative !important;
+            inset-inline-start: auto !important;
+            inset-inline-end: auto !important;
+            left: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            top: auto !important;
+            width: max-content;
+            height: auto;
+            margin: 0;
+            padding: 0;
+            transform: none !important;
+            pointer-events: auto;
+        }
+    }
+
+    /* The guide occupies the right column on Dashboard, so centre the control
+       in the remaining left workspace rather than underneath the guide. */
+    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper {
+        left: calc((100vw - min(31vw, 42rem)) / 2) !important;
+    }
+
+    /* When the statistics drawer is open, centre within the space it leaves. */
+    .main__run-strategy-wrapper--drawer-open {
+        left: calc((100vw - 36.6rem) / 2) !important;
+    }
+
+    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper--drawer-open {
+        left: calc((100vw - min(31vw, 42rem) - 36.6rem) / 2) !important;
+    }
+}
+
+/* Keep the established phone Run bar unchanged. */
