@@ -9,6 +9,7 @@ import { localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import ContractCardLoader from '../contract-card-loading';
 import { getCardLabels } from '../shared';
+import { getDisplayStatus } from '../shared/utils/contract';
 import ContractCard from '../shared_ui/contract-card';
 import { TSummaryCardProps } from './summary-card.types';
 
@@ -104,8 +105,8 @@ const SummaryCard = observer(({ contract_info, is_contract_loading, is_bot_runni
                 >
                     <div
                         className={classNames('dc-contract-card', {
-                            'dc-contract-card--green': contract_info.profit > 0,
-                            'dc-contract-card--red': contract_info.profit < 0,
+                            'dc-contract-card--green': getDisplayStatus(contract_info) === 'won',
+                            'dc-contract-card--red': getDisplayStatus(contract_info) === 'lost',
                         })}
                     >
                         {contract_el}
