@@ -196,19 +196,19 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         ];
         const missing = requiredBlocks.filter(type => !convertedDom.querySelector('block[type="' + type + '"]'));
 
-        // These are DBot's mandatory structural blocks, not user strategy logic.
-        // DBot rejects a workspace when any of them is disabled, so normalize
-        // only their enabled state while preserving every strategy block/value.
-        requiredBlocks.forEach(type => {
-            convertedDom.querySelectorAll('block[type="' + type + '"]').forEach(block => {
-                block.removeAttribute('disabled');
-            });
-        });
-        if (missing.length) {
+        // Never silently enable a disabled mandatory block: that would alter the source strategy.
+        // Reject it before the user's workspace is touched so the original XML remains unchanged.
+        const disabledRequiredBlocks = requiredBlocks.filter(type =>
+            Array.from(convertedDom.querySelectorAll('block[type="' + type + '"]')).some(
+                block => block.getAttribute('disabled') === 'true'
+            )
+        );
+        if (missing.length || disabledRequiredBlocks.length) {
             throw new Error(
-                'This older bot cannot yet be converted into a complete DBot workspace. Missing after conversion: ' +
-                missing.join(', ') +
-                '. Its original strategy has been left untouched.'
+                'This original bot cannot be loaded without changing its strategy. ' +
+                (missing.length ? 'Missing after conversion: ' + missing.join(', ') + '. ' : '') +
+                (disabledRequiredBlocks.length ? 'Disabled mandatory blocks: ' + disabledRequiredBlocks.join(', ') + '. ' : '') +
+                'Its original XML has been left untouched.'
             );
         }
 
@@ -384,8 +384,9 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             !hasTradeType ||
             !hasContractType
         ) {
+            await active.workspace.asyncClear();
             throw new Error(
-                'DBot did not create all required connected sections. The workspace is incomplete and this bot is not marked as compatible.'
+                'DBot did not create all required connected sections. The incomplete workspace was cleared and this bot is not marked as compatible.'
             );
         }
         active.workspace.render?.();
