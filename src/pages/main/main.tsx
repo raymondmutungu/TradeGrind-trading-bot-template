@@ -82,7 +82,7 @@ const AppWrapper = observer(() => {
     const { clear } = summary_card;
     const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
-    const hash = ['dashboard', 'dtrader', 'bot_builder', 'chart', 'market_scanner', 'tutorial', 'free_bots'];
+    const hash = ['dashboard', 'bot_builder', 'dtrader', 'chart', 'market_scanner', 'tutorial', 'free_bots'];
     const [aiOpen, setAiOpen] = useState(false);
     const [aiMode, setAiMode] = useState<'entry' | 'pro' | null>(null);
     const { isDesktop } = useDevice();
@@ -398,6 +398,19 @@ const AppWrapper = observer(() => {
                             <div
                                 label={
                                     <>
+                                        <LabelPairedPuzzlePieceTwoCaptionBoldIcon
+                                            height='24px'
+                                            width='24px'
+                                            fill='var(--text-general)'
+                                        />
+                                        <Localize i18n_default_text='Bot Builder' />
+                                    </>
+                                }
+                                id='id-bot-builder'
+                            />
+                            <div
+                                label={
+                                    <>
                                         <LabelPairedChartLineCaptionRegularIcon
                                             height='24px'
                                             width='24px'
@@ -412,19 +425,6 @@ const AppWrapper = observer(() => {
                                     <DTrader />
                                 </Suspense>
                             </div>
-                            <div
-                                label={
-                                    <>
-                                        <LabelPairedPuzzlePieceTwoCaptionBoldIcon
-                                            height='24px'
-                                            width='24px'
-                                            fill='var(--text-general)'
-                                        />
-                                        <Localize i18n_default_text='Bot Builder' />
-                                    </>
-                                }
-                                id='id-bot-builder'
-                            />
                             <div
                                 label={
                                     <>
