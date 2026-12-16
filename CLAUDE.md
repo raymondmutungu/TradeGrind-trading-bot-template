@@ -233,3 +233,27 @@ When modifying Blockly blocks, look in [src/external/bot-skeleton/scratch/blocks
 ## Node Version
 
 This project supports **Node.js 22.x and 24.x** as specified in the [package.json](package.json) engines field. Use **Node.js 24.x** for development (the version selected by `.nvmrc`).
+
+
+## TradersGrind shared project context
+
+Before coding, read `docs/PROJECT_BLUEPRINT.md` completely. It is the canonical handoff for the product, GitHub owner/repository, Render production URL and service, Deriv integration, architecture, verified progress, known limitations, bot acceptance criteria, AI collaboration and release plan.
+
+Repository: `raymondmutungu/TradeGrind-trading-bot-template` (GitHub owner `raymondmutungu`), primary branch `master`. Current production URL: https://tradegrind-upur.onrender.com/ (Render service ID is in the blueprint).
+
+### Mandatory rules
+- Verify actual repository state, code, tests, CI and deployment; do not rely solely on historical notes.
+- Never claim a bot is fully working based on XML parsing or static checks. Track import, structure, Demo runtime and strategy preservation separately.
+- Never modify original bot strategy without explicit owner approval.
+- Never fabricate Deriv balances, account identity, connection state or trading results; never bypass authorization.
+- Never execute Real trades or trades on the owner's behalf.
+- Product scope is binary/digit contracts, not forex or stocks.
+- Use feature branches and pull requests; do not make unreviewed production changes.
+- Do not use TinyFish/browser automation for acceptance testing; the owner tests the website.
+- Keep status reports concise and distinguish implemented, CI-passed, merged, deployed, owner-tested and Demo-runtime verified.
+- If uncertain or blocked, say so plainly and prepare an evidence-based handoff for another AI.
+
+### Multi-agent collaboration
+Act as an independent reviewer and engineering partner. Critically review other assistants' proposals. Put findings in a PR, issue or review document so ChatGPT and other agents can read them. Use separate branches to avoid simultaneous conflicting edits. Do not assume another AI has inspected anything unless its findings are recorded and available.
+
+The owner wants the public-facing brand to become **TradersGrind (TG)**. Existing repository and production URL still use TradeGrind. Do not globally rename repository, package names, app identifiers or deployment resources until the owner confirms the exact domain and approves a migration plan.
