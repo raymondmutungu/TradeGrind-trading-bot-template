@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import { api_base } from '@/external/bot-skeleton';
 import { doUntilDone } from '@/external/bot-skeleton/services/tradeEngine/utils/helpers';
 import { useApiBase } from '@/hooks/useApiBase';
+import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useStore } from '@/hooks/useStore';
 import './dtrader.scss';
 
@@ -39,7 +41,7 @@ const DTrader = () => {
     const [message, setMessage] = useState('');
     const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
 
-    const isConnected = connectionStatus === 'OPENED' && !!api_base.api;
+    const isConnected = connectionStatus === CONNECTION_STATUS.OPENED && !!api_base.api;
     const needsBarrier = NEEDS_BARRIER.has(contractType);
     const isContractOpen = !!contract && contract.status === 'open' && !contract.is_sold && !contract.is_expired;
     const currency = client.currency || 'USD';
@@ -94,10 +96,14 @@ const DTrader = () => {
                 setBusy(false);
                 setQuote(null);
                 setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
+                if (subscriptionId && api_base.api) {
+                    void api_base.api.send({ forget: subscriptionId });
+                    setSubscriptionId(null);
+                }
             }
         });
         return () => listener?.unsubscribe?.();
-    }, [isConnected, contract?.contract_id]);
+    }, [isConnected, contract?.contract_id, subscriptionId]);
 
     useEffect(() => {
         return () => {
@@ -172,6 +178,7 @@ const DTrader = () => {
                 throw new Error(response?.error?.message || 'Deriv did not confirm the purchase.');
             }
             const contractId = Number(response.buy.contract_id);
+            setContract({ contract_id: contractId, status: 'open', buy_price: Number(response.buy.buy_price) });
             setQuote(null);
             setMessage('Purchase confirmed by Deriv. Waiting for live contract updates…');
             const openResponse: any = await doUntilDone(
@@ -182,7 +189,6 @@ const DTrader = () => {
             if (openResponse?.error) throw new Error(openResponse.error.message || 'Could not subscribe to the purchased contract.');
             if (openResponse?.subscription?.id) setSubscriptionId(String(openResponse.subscription.id));
             if (openResponse?.proposal_open_contract) setContract(openResponse.proposal_open_contract as TOpenContract);
-            else setContract({ contract_id: contractId, status: 'open', buy_price: Number(response.buy.buy_price) });
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Purchase or contract subscription failed. Check your Deriv portfolio before retrying.');
         } finally {
@@ -307,4 +313,4 @@ const DTrader = () => {
     );
 };
 
-export default DTrader;
+export default observer(DTrader);
