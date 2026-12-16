@@ -2,7 +2,7 @@ name: Node.js compatibility
 
 on:
   push:
-    branches: [master]
+    branches: [master, fix/dbot-library-audit-filter]
   pull_request:
   workflow_dispatch:
 
