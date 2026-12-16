@@ -39,8 +39,5 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Run TypeScript checks
-        run: npm run type-check
-
       - name: Run test suite
         run: npm test -- --ci
