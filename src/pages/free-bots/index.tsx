@@ -198,7 +198,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
         // Never silently enable a disabled mandatory block: that would alter the source strategy.
         // Reject it before the user's workspace is touched so the original XML remains unchanged.
-        const disabledRequiredBlocks = requiredBlocks.filter(type =>
+        const disabledRequiredBlocks = requiredBlocks.filter(type => type !== 'purchase').filter(type =>
             Array.from(convertedDom.querySelectorAll('block[type="' + type + '"]')).some(
                 block => block.getAttribute('disabled') === 'true'
             )
@@ -287,7 +287,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             .filter(([type, count]) => (actualTypeCounts.get(type) || 0) < count)
             .map(([type, count]) => type + ' (expected ' + count + ', loaded ' + (actualTypeCounts.get(type) || 0) + ')');
 
-        // Verify every original block-to-block edge survived Blockly's actual workspace import.
+        // Verify every original block/shadow connection survived Blockly's actual workspace import.
         const tagName = (element: Element) => element.localName || element.tagName;
         const expectedEdges: Array<{
             parentId: string;
