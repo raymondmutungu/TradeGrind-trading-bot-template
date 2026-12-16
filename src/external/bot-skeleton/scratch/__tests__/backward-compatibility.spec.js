@@ -1,9 +1,9 @@
 import BlockConversion from '../backward-compatibility';
 
 jest.mock('@deriv-com/translations', () => ({ localize: value => value }));
-jest.mock('../constants/config', () => ({ config: () => ({ opposites: {} }) }));
-jest.mock('../services/api/api-helpers', () => ({ __esModule: true, default: { instance: { active_symbols: [] } } }));
-jest.mock('../utils', () => ({ convertStrategyToIsDbot: jest.fn() }));
+jest.mock('../../constants/config', () => ({ config: () => ({ opposites: {} }) }));
+jest.mock('../../services/api/api-helpers', () => ({ __esModule: true, default: { instance: { active_symbols: [] } } }));
+jest.mock('../../utils', () => ({ convertStrategyToIsDbot: jest.fn() }));
 
 describe('BlockConversion DBot XML compatibility', () => {
     const parseXml = source => new DOMParser().parseFromString(source, 'application/xml').documentElement;
