@@ -266,7 +266,10 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             showIncompatibleStrategyDialog: null,
             show_snackbar: false,
         });
-        if (result?.error) throw new Error(result.error);
+        if (result?.error) {
+            await active.workspace.asyncClear();
+            throw new Error(result.error);
+        }
 
         const loadedBlocks = active.workspace.getAllBlocks(false);
         const importedDom = new DOMParser().parseFromString(compatibleXmlText, 'text/xml').documentElement;
