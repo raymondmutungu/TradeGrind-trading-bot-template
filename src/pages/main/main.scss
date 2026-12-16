@@ -767,3 +767,14 @@
     align-items: center;
     justify-content: center;
 }
+
+.tradegrind-ai-launcher {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+// Keep the floating assistant clear of the fixed phone Run/Stop bar.
+@media (max-width: 600px) {
+    .tradegrind-ai-launcher {
+        bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    }
+}
