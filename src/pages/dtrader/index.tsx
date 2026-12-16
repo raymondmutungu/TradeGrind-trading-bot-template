@@ -95,6 +95,7 @@ const DTrader = () => {
             if (update.status && update.status !== 'open') {
                 setBusy(false);
                 setQuote(null);
+                setSubscriptionId(null);
                 setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
 
             }
