@@ -2,7 +2,7 @@ name: Node.js compatibility
 
 on:
   push:
-    branches: [master, feature/dtrader-manual-workspace]
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
