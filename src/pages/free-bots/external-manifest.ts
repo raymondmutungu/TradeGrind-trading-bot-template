@@ -1,4 +1,5 @@
 import { FreeBot } from './catalog';
+import { BLOCKED_EXTERNAL_FILES } from './blocked-manifest';
 
 // Exact XML file paths enumerated from public GitHub repository trees.
 // Bot files remain hosted by their original repositories and are fetched only when selected.
@@ -18,7 +19,12 @@ const LOAD_TESTED_BOTX_FILES = new Set([
     'ᔕᗩᖇᗩ TᖇᗩᗪEᖇ -meta bot.xml',
 ]);
 
-export const EXTERNAL_GITHUB_BOTS: FreeBot[] = FILES.map(([repository, path, branch, licenseLabel]) => {
+export const EXTERNAL_GITHUB_BOTS: FreeBot[] = FILES
+    .filter(([repository, path]) =>
+        !BLOCKED_EXTERNAL_FILES.has(repository + '/' + path) &&
+        !/forex|\bfx\b|usd[_ -]?jpy|eur[_ -]?usd/i.test(path)
+    )
+    .map(([repository, path, branch, licenseLabel]) => {
     const encoded = path.split('/').map(encodeURIComponent).join('/');
     const name = path.split('/').pop() || path;
     return {
