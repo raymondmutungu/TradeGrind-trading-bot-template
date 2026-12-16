@@ -80,7 +80,7 @@ const AppWrapper = observer(() => {
         [key: string]: string;
     };
     const { clear } = summary_card;
-    const { DASHBOARD, DTRADER, BOT_BUILDER } = DBOT_TABS;
+    const { DASHBOARD, BOT_BUILDER } = DBOT_TABS;
     const init_render = React.useRef(true);
     const hash = ['dashboard', 'dtrader', 'bot_builder', 'chart', 'market_scanner', 'tutorial', 'free_bots'];
     const [aiOpen, setAiOpen] = useState(false);
