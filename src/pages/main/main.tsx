@@ -506,7 +506,7 @@ const AppWrapper = observer(() => {
                 </div>
             </div>
             <DesktopWrapper>
-                <div className='main__run-strategy-wrapper'>
+                <div className={classNames('main__run-strategy-wrapper', { 'main__run-strategy-wrapper--drawer-open': is_drawer_open })}>
                     <RunStrategy />
                     <RunPanel />
                 </div>
