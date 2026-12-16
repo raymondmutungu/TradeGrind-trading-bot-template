@@ -146,6 +146,10 @@ const AppContent = observer(() => {
 
     const changeActiveSymbolLoadingState = () => {
         if (activeSymbolsLoadInProgressRef.current) return;
+        if (connectionStatus !== CONNECTION_STATUS.OPENED) {
+            setIsLoading(false);
+            return;
+        }
 
         const retrieveActiveSymbols = async () => {
             if (activeSymbolsLoadInProgressRef.current) return;
