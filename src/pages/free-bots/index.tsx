@@ -289,17 +289,29 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
 
         // Verify every original block-to-block edge survived Blockly's actual workspace import.
         const tagName = (element: Element) => element.localName || element.tagName;
-        const expectedEdges: Array<{ parentId: string; childId: string; childType: string; kind: string; inputName: string }> = [];
+        const expectedEdges: Array<{
+            parentId: string;
+            childId: string;
+            childType: string;
+            childIsShadow: boolean;
+            kind: string;
+            inputName: string;
+        }> = [];
         Array.from(importedDom.querySelectorAll('block[id]')).forEach((parent: Element) => {
             Array.from(parent.children).forEach((connection: Element) => {
                 const kind = tagName(connection);
                 if (!['next', 'value', 'statement'].includes(kind)) return;
-                const child = Array.from(connection.children).find(element => tagName(element) === 'block');
+                const connectionChildren = Array.from(connection.children);
+                // A real block takes precedence over its optional shadow fallback.
+                const child =
+                    connectionChildren.find(element => tagName(element) === 'block') ||
+                    connectionChildren.find(element => tagName(element) === 'shadow');
                 if (!child) return;
                 expectedEdges.push({
                     parentId: parent.getAttribute('id') || '',
                     childId: child.getAttribute('id') || '',
                     childType: child.getAttribute('type') || '',
+                    childIsShadow: tagName(child) === 'shadow',
                     kind,
                     inputName: connection.getAttribute('name') || '',
                 });
@@ -312,7 +324,17 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             const child = edge.kind === 'next'
                 ? parent.getNextBlock?.()
                 : parent.getInputTargetBlock?.(edge.inputName);
-            return !child || child.type !== edge.childType || (edge.childId && child.id !== edge.childId);
+            const childIsShadow = child
+                ? typeof child.isShadow === 'function'
+                    ? child.isShadow()
+                    : !!child.isShadow_
+                : false;
+            return (
+                !child ||
+                child.type !== edge.childType ||
+                (edge.childId && child.id !== edge.childId) ||
+                childIsShadow !== edge.childIsShadow
+            );
         }).slice(0, 12);
 
         if (missingBlockTypes.length || missingConnections.length) {
