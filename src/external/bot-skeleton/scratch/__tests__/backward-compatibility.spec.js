@@ -93,7 +93,7 @@ describe('BlockConversion DBot XML compatibility', () => {
 
         const result = converter.convertStrategy(xml, jest.fn());
 
-        expect(result.querySelectorAll('block').length).toBe(6);
+        expect(result.querySelectorAll('block').length).toBe(7);
         expect(result.querySelector('#trade-root')).not.toBeNull();
         expect(result.querySelector('statement[name="TRADE_OPTIONS"] > block#market')).not.toBeNull();
         expect(result.querySelector('#market > next > block#trade-type > next > block#contract-type')).not.toBeNull();
