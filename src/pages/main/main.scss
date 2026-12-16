@@ -185,22 +185,8 @@
             position: absolute;
         }
 
-        // RunStrategy is a direct child; move only that control, not the RunPanel drawer.
-        // Tablets use the desktop component. Phones keep their existing mobile control.
-        @include tablet-or-desktop-screen {
-            > .toolbar__section {
-                position: fixed;
-                left: 50%;
-                top: auto;
-                bottom: 2.4rem;
-                height: auto;
-                padding: 0;
-                flex-direction: row;
-                transform: translateX(-50%);
-                z-index: 9;
-            }
-        }
-
+        // The shared RunStrategy keeps its normal top-right placement by default.
+        // Dashboard and Bot Builder opt into workspace-centred placement via a modifier.
         .animation {
             &__button#db-animation {
                 &__run-button {
@@ -783,89 +769,36 @@
 }
 
 
-/* Keep the Run/Stop control centered in the usable workspace when the stats drawer is open. */
+/* Only Dashboard and Bot Builder centre the Run/Stop control.
+   RunPanel (Summary / Transactions / Journal) remains in its original position. */
 @media (min-width: 601px) {
-    .main__run-strategy-wrapper--drawer-open > .toolbar__section {
+    .main__run-strategy-wrapper--center-run-control > .toolbar__section {
+        position: fixed;
+        left: 50%;
+        top: auto;
+        bottom: 2.4rem;
+        width: max-content;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        flex-direction: row;
+        transform: translateX(-50%);
+        z-index: 9;
+    }
+
+    .main__run-strategy-wrapper--center-run-control.main__run-strategy-wrapper--drawer-open > .toolbar__section {
         left: calc((100vw - 36.6rem) / 2);
     }
 }
 
-
-/* TradeGrind desktop/tablet: remove the redundant outer grey gutters. */
-@media (min-width: 601px) {
-    .main {
-        box-sizing: border-box;
-        padding: 0;
-        min-height: 0;
-    }
-
-    .main__container {
-        min-width: 0;
-        min-height: 0;
-    }
-}
-
-/* The Run/Stop control follows the centre of the usable dashboard column.
-   When the guide is closed it centres in the full workspace; when open it
-   centres in the remaining left-hand workspace. */
 @media (min-width: 1025px) {
-    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper > .toolbar__section {
+    body:has(.tab__dashboard--info-open)
+        .main__run-strategy-wrapper--center-run-control > .toolbar__section {
         left: calc((100vw - min(31vw, 42rem)) / 2);
     }
 
-    body:not(:has(.tab__dashboard--info-open)) .main__run-strategy-wrapper > .toolbar__section {
-        left: 50%;
+    body:has(.tab__dashboard--info-open)
+        .main__run-strategy-wrapper--center-run-control.main__run-strategy-wrapper--drawer-open > .toolbar__section {
+        left: calc((100vw - min(31vw, 42rem) - 36.6rem) / 2);
     }
 }
-
-
-/* Final Run/Stop placement: anchor the shared control to the usable workspace,
-   not to the narrow absolutely-positioned wrapper. This same RunStrategy
-   component is used while navigating Dashboard, Bot Builder and other tabs. */
-@media (min-width: 601px) {
-    .main__run-strategy-wrapper {
-        position: fixed !important;
-        inset-inline-end: auto !important;
-        top: auto !important;
-        bottom: 5.6rem !important;
-        left: 50vw !important;
-        width: max-content;
-        height: auto;
-        z-index: 30 !important;
-        transform: none !important;
-        pointer-events: none;
-
-        > .toolbar__section {
-            position: relative !important;
-            inset-inline-start: auto !important;
-            inset-inline-end: auto !important;
-            left: auto !important;
-            right: auto !important;
-            bottom: auto !important;
-            top: auto !important;
-            width: max-content;
-            height: auto;
-            margin: 0;
-            padding: 0;
-            transform: none !important;
-            pointer-events: auto;
-        }
-    }
-
-    /* The guide occupies the right column on Dashboard, so centre the control
-       in the remaining left workspace rather than underneath the guide. */
-    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper {
-        left: calc((100vw - min(31vw, 42rem)) / 2) !important;
-    }
-
-    /* When the statistics drawer is open, centre within the space it leaves. */
-    .main__run-strategy-wrapper--drawer-open {
-        left: calc((100vw - 36.6rem) / 2) !important;
-    }
-
-    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper--drawer-open {
-        left: calc((100vw - min(31vw, 42rem) - 36.6rem) / 2) !important;
-    }
-}
-
-/* Keep the established phone Run bar unchanged. */
