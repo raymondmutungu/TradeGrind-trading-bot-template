@@ -35,6 +35,7 @@ const DashboardComponent = observer(({ handleTabChange }: TMobileIconGuide) => {
             <div
                 className={classNames('tab__dashboard', {
                     'tab__dashboard--tour-active': active_tour,
+                    'tab__dashboard--info-open': is_info_panel_visible,
                 })}
             >
                 <div className='tab__dashboard__content'>
