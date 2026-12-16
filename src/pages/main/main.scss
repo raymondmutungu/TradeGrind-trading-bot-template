@@ -792,10 +792,6 @@
 }
 
 @media (min-width: 1025px) {
-    .main__run-strategy-wrapper--center-run-control:has(~ .chart-modal) > .toolbar__section {
-        left: 50%;
-    }
-
     body:has(.tab__dashboard--info-open)
         .main__run-strategy-wrapper--center-run-control > .toolbar__section {
         left: calc((100vw - min(31vw, 42rem)) / 2);
