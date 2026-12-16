@@ -100,7 +100,7 @@ const DTrader = () => {
             }
         });
         return () => listener?.unsubscribe?.();
-    }, [isConnected, contract?.contract_id, subscriptionId]);
+    }, [isConnected, contract?.contract_id]);
 
     useEffect(() => {
         return () => {
