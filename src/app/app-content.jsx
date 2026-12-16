@@ -24,9 +24,14 @@ import './app.scss';
 import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
 
+const API_CONNECTION_STARTUP_TIMEOUT_MS = 12000;
+const ACTIVE_SYMBOLS_WAIT_TIMEOUT_MS = 15000;
+const ACTIVE_SYMBOLS_FETCH_TIMEOUT_MS = 12000;
+
 const AppContent = observer(() => {
     const [is_api_initialized, setIsApiInitialized] = React.useState(false);
     const [is_loading, setIsLoading] = React.useState(true);
+    const [hasStartupTimedOut, setHasStartupTimedOut] = React.useState(false);
 
     const store = useStore();
     const { app, transactions, common, client } = store;
@@ -35,9 +40,11 @@ const AppContent = observer(() => {
     const { recovered_transactions, recoverPendingContracts } = transactions;
     const is_subscribed_to_msg_listener = React.useRef(false);
     const msg_listener = React.useRef(null);
+    const activeSymbolsWaitRef = React.useRef(null);
+    const activeSymbolsTimeoutRef = React.useRef(null);
+    const activeSymbolsLoadInProgressRef = React.useRef(false);
     const { connectionStatus } = useApiBase();
 
-    // Initialize dev mode keyboard shortcuts
     useDevMode();
 
     const livechat_client_information = {
@@ -53,18 +60,29 @@ const AppContent = observer(() => {
 
     useLiveChat(livechat_client_information);
 
-    // NOTE: Disabled Intercom until further notice
-    // const token = V2GetActiveToken() ?? null;
-    // useIntercom(token);
-
     useEffect(() => {
         if (connectionStatus === CONNECTION_STATUS.OPENED) {
             setIsApiInitialized(true);
+            setHasStartupTimedOut(false);
             common.setSocketOpened(true);
-        } else if (connectionStatus !== CONNECTION_STATUS.OPENED) {
+        } else {
             common.setSocketOpened(false);
         }
     }, [common, connectionStatus]);
+
+    // Never leave the whole workspace behind an infinite connection spinner.
+    // A late or unavailable Deriv socket should produce a usable shell with a retry action.
+    useEffect(() => {
+        if (connectionStatus === CONNECTION_STATUS.OPENED || is_api_initialized) return;
+
+        const startupTimer = setTimeout(() => {
+            console.warn('[TradeGrind] Deriv connection did not open within the startup window.');
+            setHasStartupTimedOut(true);
+            setIsApiInitialized(true);
+        }, API_CONNECTION_STARTUP_TIMEOUT_MS);
+
+        return () => clearTimeout(startupTimer);
+    }, [connectionStatus, is_api_initialized]);
 
     const { current_language } = common;
     const html = document.documentElement;
@@ -93,9 +111,6 @@ const AppContent = observer(() => {
     }, []);
 
     React.useEffect(() => {
-        // Check if api is initialized and then subscribe to the api messages
-        // Also we should only subscribe to the messages once user is logged in
-        // And is not already subscribed to the messages
         if (!is_subscribed_to_msg_listener.current && client.is_logged_in && is_api_initialized && api_base?.api) {
             is_subscribed_to_msg_listener.current = true;
             msg_listener.current = api_base.api.onMessage()?.subscribe(handleMessage);
@@ -104,6 +119,7 @@ const AppContent = observer(() => {
             if (is_subscribed_to_msg_listener.current && msg_listener.current) {
                 is_subscribed_to_msg_listener.current = false;
                 msg_listener.current.unsubscribe?.();
+                msg_listener.current = null;
             }
         };
     }, [is_api_initialized, client.is_logged_in, client.loginid, handleMessage, connectionStatus]);
@@ -112,42 +128,87 @@ const AppContent = observer(() => {
         ServerTime.init(common);
         app.setDBotEngineStores();
         ApiHelpers.setInstance(app.api_helpers_store);
-        import('@/utils/gtm').then(({ default: GTM }) => {
-            GTM.init(store);
-        });
+        import('@/utils/gtm')
+            .then(({ default: GTM }) => GTM.init(store))
+            .catch(error => console.warn('[TradeGrind] Optional analytics initialization failed:', error));
+    };
+
+    const clearActiveSymbolsWait = () => {
+        if (activeSymbolsWaitRef.current) {
+            clearInterval(activeSymbolsWaitRef.current);
+            activeSymbolsWaitRef.current = null;
+        }
+        if (activeSymbolsTimeoutRef.current) {
+            clearTimeout(activeSymbolsTimeoutRef.current);
+            activeSymbolsTimeoutRef.current = null;
+        }
     };
 
     const changeActiveSymbolLoadingState = () => {
-        init();
+        if (activeSymbolsLoadInProgressRef.current) return;
+        if (connectionStatus !== CONNECTION_STATUS.OPENED) {
+            setIsLoading(false);
+            return;
+        }
 
-        const retrieveActiveSymbols = () => {
-            const { active_symbols } = ApiHelpers.instance;
+        const retrieveActiveSymbols = async () => {
+            if (activeSymbolsLoadInProgressRef.current) return;
+            const activeSymbols = ApiHelpers?.instance?.active_symbols;
+            if (!activeSymbols) return;
 
-            active_symbols.retrieveActiveSymbols(true).then(() => {
+            activeSymbolsLoadInProgressRef.current = true;
+            clearActiveSymbolsWait();
+
+            let fetchTimeout;
+            try {
+                await Promise.race([
+                    Promise.resolve(activeSymbols.retrieveActiveSymbols(true)),
+                    new Promise((_, reject) => {
+                        fetchTimeout = setTimeout(
+                            () => reject(new Error('Active symbols retrieval timed out')),
+                            ACTIVE_SYMBOLS_FETCH_TIMEOUT_MS
+                        );
+                    }),
+                ]);
+            } catch (error) {
+                console.error('[TradeGrind] Active symbols could not be loaded; opening the workspace anyway:', error);
+            } finally {
+                clearTimeout(fetchTimeout);
+                activeSymbolsLoadInProgressRef.current = false;
                 setIsLoading(false);
-            });
+            }
         };
 
         if (ApiHelpers?.instance?.active_symbols) {
-            retrieveActiveSymbols();
-        } else {
-            // This is a workaround to fix the issue where the active symbols are not loaded immediately
-            // when the API is initialized. Should be replaced with RxJS pubsub
-            const intervalId = setInterval(() => {
-                if (ApiHelpers?.instance?.active_symbols) {
-                    clearInterval(intervalId);
-                    retrieveActiveSymbols();
-                }
-            }, 1000);
+            void retrieveActiveSymbols();
+            return;
         }
+
+        clearActiveSymbolsWait();
+        activeSymbolsWaitRef.current = setInterval(() => {
+            if (ApiHelpers?.instance?.active_symbols) {
+                void retrieveActiveSymbols();
+            }
+        }, 500);
+
+        activeSymbolsTimeoutRef.current = setTimeout(() => {
+            clearActiveSymbolsWait();
+            console.warn('[TradeGrind] Active symbols were not ready in time; opening the workspace without them.');
+            setIsLoading(false);
+        }, ACTIVE_SYMBOLS_WAIT_TIMEOUT_MS);
     };
 
     React.useEffect(() => {
         if (is_api_initialized) {
-            init();
-            setIsLoading(true);
-            if (!client.is_logged_in) {
-                changeActiveSymbolLoadingState();
+            try {
+                init();
+                setIsLoading(true);
+                if (!client.is_logged_in) {
+                    changeActiveSymbolLoadingState();
+                }
+            } catch (error) {
+                console.error('[TradeGrind] Workspace initialization failed:', error);
+                setIsLoading(false);
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,12 +221,27 @@ const AppContent = observer(() => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [is_api_initialized, client.loginid]);
 
+    React.useEffect(
+        () => () => {
+            clearActiveSymbolsWait();
+        },
+        []
+    );
+
     if (common?.error) return null;
 
     return is_loading ? (
         <ChunkLoader message={localize('Initializing Deriv Bot account...')} />
     ) : (
         <AuthLoadingWrapper>
+            {hasStartupTimedOut && (
+                <div className='tradegrind-connection-warning' role='alert'>
+                    <span>{localize('Deriv is taking longer than expected to connect. Check your internet connection, then retry.')}</span>
+                    <button type='button' onClick={() => window.location.reload()}>
+                        {localize('Retry')}
+                    </button>
+                </div>
+            )}
             <ThemeProvider theme={is_dark_mode_on ? 'dark' : 'light'}>
                 <BlocklyLoading />
                 <div className='bot-dashboard bot' data-testid='dt_bot_dashboard'>
