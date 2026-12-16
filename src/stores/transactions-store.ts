@@ -1,5 +1,5 @@
 import { action, computed, makeObservable, observable, reaction } from 'mobx';
-import { formatDate, isEnded } from '@/components/shared';
+import { formatDate, getDisplayStatus, isEnded } from '@/components/shared';
 import { LogTypes } from '@/external/bot-skeleton';
 import { ProposalOpenContract } from '@deriv/api-types';
 import { TPortfolioPosition, TStores } from '@deriv/stores/types';
@@ -76,10 +76,11 @@ export default class TransactionsStore {
                 const bid_price = Number(contract.bid_price) || 0;
 
                 if (is_completed) {
-                    if (profit > 0) {
+                    const outcome = getDisplayStatus(contract);
+                    if (outcome === 'won') {
                         stats.won_contracts += 1;
-                        stats.total_payout += payout ?? bid_price ?? 0;
-                    } else {
+                        stats.total_payout += payout || bid_price || 0;
+                    } else if (outcome === 'lost') {
                         stats.lost_contracts += 1;
                     }
                     stats.total_profit += profit;
@@ -243,7 +244,7 @@ export default class TransactionsStore {
                 this.recovered_completed_transactions.push(contract.contract_id);
 
                 journal.onLogSuccess({
-                    log_type: profit && profit > 0 ? LogTypes.PROFIT : LogTypes.LOST,
+                    log_type: getDisplayStatus(contract) === 'won' ? LogTypes.PROFIT : LogTypes.LOST,
                     extra: { currency, profit },
                 });
             }
