@@ -61,12 +61,46 @@ describe('BlockConversion DBot XML compatibility', () => {
         expect(window.Blockly.Events.enable).toHaveBeenCalledTimes(1);
     });
 
-    it('restores Blockly events when conversion returns early for native DBot XML', () => {
+    it('normalizes native DBot XML without changing its original blocks or connections', () => {
         const converter = Object.create(BlockConversion.prototype);
-        const xml = parseXml('<xml is_dbot="true"><block type="trade_definition"/></xml>');
-        converter.runConversion = jest.fn(node => node);
+        const xml = parseXml(`
+            <xml is_dbot="true">
+                <block type="trade_definition" id="trade-root">
+                    <statement name="TRADE_OPTIONS">
+                        <block type="trade_definition_market" id="market">
+                            <field name="MARKET_LIST">volidx</field>
+                            <next>
+                                <block type="trade_definition_tradetype" id="trade-type">
+                                    <field name="TRADETYPE_LIST">risefall</field>
+                                    <next>
+                                        <block type="trade_definition_contracttype" id="contract-type"/>
+                                    </next>
+                                </block>
+                            </next>
+                        </block>
+                    </statement>
+                    <statement name="SUBMARKET">
+                        <block type="trade_definition_tradeoptions" id="trade-options"/>
+                    </statement>
+                </block>
+                <block type="before_purchase" id="before-purchase">
+                    <statement name="BEFOREPURCHASE_STACK">
+                        <block type="purchase" id="purchase"/>
+                    </statement>
+                </block>
+            </xml>
+        `);
 
-        expect(converter.convertStrategy(xml, jest.fn())).toBe(xml);
+        const result = converter.convertStrategy(xml, jest.fn());
+
+        expect(result.querySelectorAll('block').length).toBe(6);
+        expect(result.querySelector('#trade-root')).not.toBeNull();
+        expect(result.querySelector('statement[name="TRADE_OPTIONS"] > block#market')).not.toBeNull();
+        expect(result.querySelector('#market > next > block#trade-type > next > block#contract-type')).not.toBeNull();
+        expect(result.querySelector('statement[name="SUBMARKET"] > block#trade-options')).not.toBeNull();
+        expect(result.querySelector('statement[name="BEFOREPURCHASE_STACK"] > block#purchase')).not.toBeNull();
+        expect(result.querySelector('field[name="MARKET_LIST"]').textContent).toBe('synthetic_index');
+        expect(result.querySelector('field[name="TRADETYPE_LIST"]').textContent).toBe('callput');
         expect(window.Blockly.Events.disable).toHaveBeenCalledTimes(1);
         expect(window.Blockly.Events.enable).toHaveBeenCalledTimes(1);
     });
