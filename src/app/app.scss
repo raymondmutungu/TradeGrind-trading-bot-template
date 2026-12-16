@@ -43,3 +43,28 @@
 strong {
     font-weight: bold;
 }
+
+
+.tradegrind-connection-warning {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    padding: 0.8rem 1.2rem;
+    color: var(--text-prominent);
+    background: var(--status-warning, #fff3cd);
+    font-size: 1.3rem;
+    text-align: center;
+
+    button {
+        padding: 0.5rem 1.2rem;
+        border: 1px solid currentColor;
+        border-radius: 0.4rem;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+}
