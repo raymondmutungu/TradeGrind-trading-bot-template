@@ -97,11 +97,10 @@ const DTrader = () => {
                 setQuote(null);
                 setSubscriptionId(null);
                 setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
-
             }
         });
         return () => listener?.unsubscribe?.();
-    }, [isConnected, contract?.contract_id]);
+    }, [isConnected, contract?.contract_id, contract?.status, contract?.is_sold, contract?.is_expired]);
 
     useEffect(() => {
         return () => {
