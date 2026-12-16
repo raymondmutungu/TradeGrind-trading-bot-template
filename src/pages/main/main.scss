@@ -789,3 +789,31 @@
         left: calc((100vw - 36.6rem) / 2);
     }
 }
+
+
+/* TradeGrind desktop/tablet: remove the redundant outer grey gutters. */
+@media (min-width: 601px) {
+    .main {
+        box-sizing: border-box;
+        padding: 0;
+        min-height: 0;
+    }
+
+    .main__container {
+        min-width: 0;
+        min-height: 0;
+    }
+}
+
+/* The Run/Stop control follows the centre of the usable dashboard column.
+   When the guide is closed it centres in the full workspace; when open it
+   centres in the remaining left-hand workspace. */
+@media (min-width: 1025px) {
+    body:has(.tab__dashboard--info-open) .main__run-strategy-wrapper > .toolbar__section {
+        left: calc((100vw - min(31vw, 42rem)) / 2);
+    }
+
+    body:not(:has(.tab__dashboard--info-open)) .main__run-strategy-wrapper > .toolbar__section {
+        left: 50%;
+    }
+}
