@@ -187,13 +187,33 @@
 
         // RunStrategy is a direct child; move only that control, not the RunPanel drawer.
         // Tablets use the desktop component. Phones keep their existing mobile control.
-        @include tablet-or-desktop-screen {
+        // Preserve the existing tablet layout exactly; phone layout is separate.
+        @include tablet-screen {
             > .toolbar__section {
                 position: fixed;
                 left: 50%;
                 top: auto;
                 bottom: 2.4rem;
                 height: auto;
+                padding: 0;
+                flex-direction: row;
+                transform: translateX(-50%);
+                z-index: 9;
+            }
+        }
+
+        // PC only: centre the control in Dashboard and Bot Builder, slightly above
+        // the bottom edge. All other PC tabs retain Deriv's original placement.
+        @include desktop-screen {
+            &--center-run-control > .toolbar__section {
+                position: fixed;
+                left: 50%;
+                inset-inline-end: auto;
+                top: auto;
+                bottom: 7rem;
+                width: max-content;
+                height: auto;
+                margin: 0;
                 padding: 0;
                 flex-direction: row;
                 transform: translateX(-50%);
