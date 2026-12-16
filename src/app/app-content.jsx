@@ -202,7 +202,10 @@ const AppContent = observer(() => {
         if (is_api_initialized) {
             try {
                 init();
-                setIsLoading(true);
+                // Render the workspace as soon as its stores are initialized.
+                // Active-symbol retrieval continues in the background; APIBase keeps
+                // the Run control disabled until the market data is ready.
+                setIsLoading(false);
                 if (!client.is_logged_in) {
                     changeActiveSymbolLoadingState();
                 }
