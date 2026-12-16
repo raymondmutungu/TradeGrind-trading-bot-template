@@ -185,6 +185,22 @@
             position: absolute;
         }
 
+        // RunStrategy is a direct child; move only that control, not the RunPanel drawer.
+        // Tablets use the desktop component. Phones keep their existing mobile control.
+        @include tablet-or-desktop-screen {
+            > .toolbar__section {
+                position: fixed;
+                left: 50%;
+                top: auto;
+                bottom: 2.4rem;
+                height: auto;
+                padding: 0;
+                flex-direction: row;
+                transform: translateX(-50%);
+                z-index: 9;
+            }
+        }
+
         .animation {
             &__button#db-animation {
                 &__run-button {
@@ -753,4 +769,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.tradegrind-ai-launcher {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+// Keep the floating assistant clear of the fixed phone Run/Stop bar.
+@media (max-width: 600px) {
+    .tradegrind-ai-launcher {
+        bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    }
 }

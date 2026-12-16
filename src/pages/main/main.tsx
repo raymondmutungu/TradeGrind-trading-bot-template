@@ -517,8 +517,9 @@ const AppWrapper = observer(() => {
             <button
                 type='button'
                 aria-label='Open TradeGrind AI'
+                className='tradegrind-ai-launcher'
                 onClick={() => { setAiOpen(value => !value); setAiMode(null); }}
-                style={{ position: 'fixed', zIndex: 100000, left: '50%', bottom: 22, transform: 'translateX(-50%)', width: 54, height: 54, borderRadius: '50%', border: '1px solid #d8b4fe', color: '#fff', background: 'radial-gradient(circle at 30% 25%, #c084fc, #7c3aed 62%, #4c1d95)', boxShadow: '0 0 0 5px #a855f733, 0 8px 28px #0009, 0 0 24px #a855f799', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}
+                style={{ position: 'fixed', zIndex: 100000, right: 'calc(18px + env(safe-area-inset-right, 0px))', width: 54, height: 54, borderRadius: '50%', border: '1px solid #d8b4fe', color: '#fff', background: 'radial-gradient(circle at 30% 25%, #c084fc, #7c3aed 62%, #4c1d95)', boxShadow: '0 0 0 5px #a855f733, 0 8px 28px #0009, 0 0 24px #a855f799', fontWeight: 900, fontSize: 13, cursor: 'pointer' }}
             >
                 AI<span style={{ position: 'absolute', right: 2, top: 2, width: 10, height: 10, borderRadius: '50%', background: '#22c55e', border: '2px solid #241044' }} />
             </button>
