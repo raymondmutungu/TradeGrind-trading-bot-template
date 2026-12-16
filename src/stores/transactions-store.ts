@@ -7,6 +7,7 @@ import { TContractInfo } from '../components/summary/summary-card.types';
 import { transaction_elements } from '../constants/transactions';
 import { getStoredItemsByKey, getStoredItemsByUser, setStoredItemsByKey } from '../utils/session-storage';
 import RootStore from './root-store';
+import { getContractOutcome } from '@/utils/contract-outcome';
 
 type TTransaction = {
     type: string;
@@ -76,7 +77,7 @@ export default class TransactionsStore {
                 const bid_price = Number(contract.bid_price) || 0;
 
                 if (is_completed) {
-                    if (profit > 0) {
+                    if (getContractOutcome(contract.status, profit) === 'won') {
                         stats.won_contracts += 1;
                         stats.total_payout += payout ?? bid_price ?? 0;
                     } else {
@@ -243,7 +244,7 @@ export default class TransactionsStore {
                 this.recovered_completed_transactions.push(contract.contract_id);
 
                 journal.onLogSuccess({
-                    log_type: profit && profit > 0 ? LogTypes.PROFIT : LogTypes.LOST,
+                    log_type: getContractOutcome(contract.status, profit) === 'won' ? LogTypes.PROFIT : LogTypes.LOST,
                     extra: { currency, profit },
                 });
             }
