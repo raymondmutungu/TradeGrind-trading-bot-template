@@ -121,7 +121,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     };
 
     const prepareCompatibleDbotXml = (blockly: any, xmlText: string): string => {
-        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         if (sourceDom.querySelector('parsererror')) throw new Error('The original XML could not be parsed.');
 
         const sourceTypes = Array.from(sourceDom.querySelectorAll('block[type], shadow[type]'))
@@ -153,7 +153,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         // Native DBot XML is already in the current block format. Avoid constructing
         // a second virtual Blockly workspace just to have the converter return it unchanged.
         const convertedDom = isAlreadyDbot
-            ? sourceDom.documentElement
+            ? BlockConversion.prototype.updateRenamedFields(sourceDom.documentElement)
             : new BlockConversion().convertStrategy(sourceDom.documentElement, null);
         const realBlockIds = Array.from(convertedDom.querySelectorAll('block[id]')).map(node => node.getAttribute('id') || '');
         const duplicateBlockIds = realBlockIds.filter((id, index) => realBlockIds.indexOf(id) !== index);

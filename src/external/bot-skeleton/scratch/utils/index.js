@@ -157,6 +157,7 @@ export const load = async ({
         setLoadedLocalFile(null);
         botNotification(notification_message().invalid_xml);
         setLoading(false);
+        setOpenButtonDisabled(false);
         const error_message = localize('XML file contains unsupported elements. Please check or modify file.');
         globalObserver.emit('ui.log.error', error_message);
         return {
@@ -185,9 +186,17 @@ export const load = async ({
     }
     // Native DBot XML is already compatible. Do not allocate a virtual Blockly
     // conversion workspace for a strategy that requires no legacy conversion.
-    if (!(xml.hasAttribute('is_dbot') && xml.getAttribute('is_dbot') === 'true')) {
-        const blockConversion = new BlockConversion();
-        xml = blockConversion.convertStrategy(xml, showIncompatibleStrategyDialog);
+    try {
+        if (xml.hasAttribute('is_dbot') && xml.getAttribute('is_dbot') === 'true') {
+            // Native DBot files skip legacy conversion, but still need current field names.
+            xml = BlockConversion.prototype.updateRenamedFields(xml);
+        } else {
+            const blockConversion = new BlockConversion();
+            xml = blockConversion.convertStrategy(xml, showIncompatibleStrategyDialog);
+        }
+    } catch (e) {
+        console.error(e); // eslint-disable-line
+        return showInvalidStrategyError();
     }
     const blockly_xml = xml.querySelectorAll('block');
 
