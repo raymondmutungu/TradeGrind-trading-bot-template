@@ -177,12 +177,17 @@
     }
 
     &__run-strategy-wrapper {
-        inset-inline-end: 1.6rem;
-        top: 1.6rem;
         z-index: 2;
 
+        // Desktop: keep Run centered along the lower edge of the workspace.
+        // Tablet and phone continue using the existing centered bottom controls.
         @include desktop-screen {
-            position: absolute;
+            position: fixed;
+            left: 50%;
+            inset-inline-end: auto;
+            top: auto;
+            bottom: 2.4rem;
+            transform: translateX(-50%);
         }
 
         .animation {
