@@ -177,12 +177,17 @@
     }
 
     &__run-strategy-wrapper {
-        inset-inline-end: 1.6rem;
-        top: 1.6rem;
         z-index: 2;
 
-        @include desktop-screen {
-            position: absolute;
+        // Tablets use the desktop RunStrategy component, so dock it with the desktop control.
+        // Phones keep their existing centered bottom control through MobileWrapper.
+        @include tablet-or-desktop-screen {
+            position: fixed;
+            left: 50%;
+            inset-inline-end: auto;
+            top: auto;
+            bottom: 2.4rem;
+            transform: translateX(-50%);
         }
 
         .animation {
