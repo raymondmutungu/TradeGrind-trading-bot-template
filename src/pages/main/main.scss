@@ -179,9 +179,9 @@
     &__run-strategy-wrapper {
         z-index: 2;
 
-        // Desktop: keep Run centered along the lower edge of the workspace.
-        // Tablet and phone continue using the existing centered bottom controls.
-        @include desktop-screen {
+        // Tablets use the desktop RunStrategy component, so dock it with the desktop control.
+        // Phones keep their existing centered bottom control through MobileWrapper.
+        @include tablet-or-desktop-screen {
             position: fixed;
             left: 50%;
             inset-inline-end: auto;
