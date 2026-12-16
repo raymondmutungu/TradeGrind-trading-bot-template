@@ -193,6 +193,9 @@
                 left: 50%;
                 top: auto;
                 bottom: 2.4rem;
+                height: auto;
+                padding: 0;
+                flex-direction: row;
                 transform: translateX(-50%);
                 z-index: 9;
             }
