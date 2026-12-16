@@ -236,7 +236,7 @@ const AppContent = observer(() => {
         <AuthLoadingWrapper>
             {hasStartupTimedOut && (
                 <div className='tradegrind-connection-warning' role='alert'>
-                    <span>{localize('Deriv is taking longer than expected to connect. Check your internet connection, then retry.')}</span>
+                    <span>{localize('Our platform is taking longer than expected to reconnect. Check your internet connection, then retry.')}</span>
                     <button type='button' onClick={() => window.location.reload()}>
                         {localize('Retry')}
                     </button>
