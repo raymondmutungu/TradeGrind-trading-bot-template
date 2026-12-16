@@ -10,6 +10,7 @@ import ContractCardSell from './contract-card-items/contract-card-sell';
 import ContractTypeCell from './contract-card-items/contract-type-cell';
 import MultiplierCloseActions from './contract-card-items/multiplier-close-actions';
 import ResultOverlay from './result-overlay';
+import { getContractOutcome } from '@/utils/contract-outcome';
 
 type TContractCardProps = {
     contract_info: TContractInfo;
@@ -35,7 +36,7 @@ const ContractCard = ({
     result,
     should_show_result_overlay,
 }: React.PropsWithChildren<TContractCardProps>) => {
-    const fallback_result = profit_loss > 0 ? 'won' : 'lost';
+    const contract_result = getContractOutcome(result, profit_loss);
     const payout_info = is_multiplier ? getTotalProfit(contract_info) : profit_loss;
     return (
         <React.Fragment>
@@ -50,7 +51,7 @@ const ContractCard = ({
                         is_visible={!!contract_info.is_sold}
                         onClickRemove={onClickRemove}
                         payout_info={payout_info}
-                        result={result || fallback_result}
+                        result={contract_result}
                         is_positions={is_positions}
                     />
                 </DesktopWrapper>
