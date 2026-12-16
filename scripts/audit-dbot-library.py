@@ -107,7 +107,7 @@ def audit_file(path: Path, repo: str, supported: set[str]):
     # requires Deriv's converter, so it is explicitly held for importer testing.
     if not row["legacy"]:
         trade = next((b for b in blocks if b.get("type") == "trade_definition" and localname(b.tag) == "block"), None)
-        before = next((b for b in blocks if b.get("type") == "before_purchase" and b.tag == "block"), None)
+        before = next((b for b in blocks if b.get("type") == "before_purchase" and localname(b.tag) == "block"), None)
         def statement_child(parent, name, expected):
             stmt = next((x for x in list(parent or []) if localname(x.tag) == "statement" and x.get("name") == name), None)
             return stmt is not None and any(localname(x.tag) in ("block", "shadow") and x.get("type") == expected for x in stmt.iter())
