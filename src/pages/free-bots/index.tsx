@@ -332,7 +332,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             return (
                 !child ||
                 child.type !== edge.childType ||
-                (edge.childId && child.id !== edge.childId) ||
+                (edge.childId && !edge.childIsShadow && child.id !== edge.childId) ||
                 childIsShadow !== edge.childIsShadow
             );
         }).slice(0, 12);
