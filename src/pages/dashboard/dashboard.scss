@@ -710,3 +710,34 @@
         width: 100%;
     }
 }
+
+
+/* TradeGrind desktop dashboard: reclaim and recenter the workspace when the guide closes. */
+@media (min-width: 1025px) {
+    .tab__dashboard__content {
+        padding: clamp(2.4rem, 4vw, 5.6rem) clamp(2rem, 3.5vw, 5.6rem) 3.2rem;
+        min-width: 0;
+    }
+
+    .tab__dashboard .quick-panel {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tab__dashboard:not(.tab__dashboard--info-open) .quick-panel {
+        max-width: 118rem;
+        margin-inline: auto;
+    }
+
+    .tab__dashboard--info-open .quick-panel {
+        max-width: none;
+        margin-inline: 0;
+    }
+
+    .tab__dashboard__info-panel--active {
+        flex: 0 0 clamp(30rem, 31%, 42rem);
+        width: clamp(30rem, 31%, 42rem);
+        min-width: 30rem;
+        margin-inline-start: 0;
+    }
+}

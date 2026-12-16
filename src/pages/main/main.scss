@@ -781,3 +781,11 @@
         bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
     }
 }
+
+
+/* Keep the Run/Stop control centered in the usable workspace when the stats drawer is open. */
+@media (min-width: 601px) {
+    .main__run-strategy-wrapper--drawer-open > .toolbar__section {
+        left: calc((100vw - 36.6rem) / 2);
+    }
+}
