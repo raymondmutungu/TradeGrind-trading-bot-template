@@ -43,315 +43,22 @@ export default defineConfig({
             '@/utils': path.resolve(__dirname, './src/utils'),
             '@/constants': path.resolve(__dirname, './src/constants'),
             '@/stores': path.resolve(__dirname, './src/stores'),
-            // Route the official core's socket singleton to TradeGrind's active Deriv session.
-            '_common/base/socket_base
-            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
-            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
-            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
-            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
-            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
-            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
-            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
-            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
-            // Both applications must observe the same MobX state and React runtime.
-            mobx: path.resolve(__dirname, './node_modules/mobx'),
-            'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
-        },
-    },
-    output: {
-        copy: [
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/*',
-                to: 'js/smartcharts/[name][ext]',
-                globOptions: {
-                    ignore: ['**/*.LICENSE.txt'],
-                },
-            },
-            { from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/*', to: 'assets/[name][ext]' },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/fonts/*',
-                to: 'assets/fonts/[name][ext]',
-            },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/shaders/*',
-                to: 'assets/shaders/[name][ext]',
-            },
-            { from: path.join(__dirname, 'public') },
-        ],
-    },
-    html: {
-        template: './index.html',
-    },
-    server: {
-        port: 8443,
-        compress: true,
-    },
-    dev: {
-        hmr: true,
-    },
-    performance: {
-        // Configure Rsbuild's native bundle analyzer
-        bundleAnalyze:
-            process.env.BUNDLE_ANALYZE === 'true'
-                ? {
-                      analyzerMode: 'server',
-                      analyzerHost: 'localhost',
-                      analyzerPort: 8888,
-                      openAnalyzer: true,
-                      generateStatsFile: true,
-                      statsFilename: 'stats.json',
-                  }
-                : undefined,
-    },
-    tools: {
-        rspack: {
-            plugins: [],
-            resolve: {},
-            module: {
-                rules: [
-                    {
-                        test: /\.xml$/,
-                        exclude: /node_modules/,
-                        use: 'raw-loader',
-                    },
-                ],
-            },
-        },
-    },
-});
-: path.resolve(__dirname, './src/pages/dtrader/official-engine/shared-binary-socket-bridge.ts'),
-            // Official monorepo package-local aliases. Core, trader and reports
-            // have overlapping alias names, so resolve the known shared paths explicitly.
-            '_common/base/server_time
-            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
-            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
-            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
-            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
-            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
-            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
-            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
-            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
-            // Both applications must observe the same MobX state and React runtime.
-            mobx: path.resolve(__dirname, './node_modules/mobx'),
-            'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
-        },
-    },
-    output: {
-        copy: [
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/*',
-                to: 'js/smartcharts/[name][ext]',
-                globOptions: {
-                    ignore: ['**/*.LICENSE.txt'],
-                },
-            },
-            { from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/*', to: 'assets/[name][ext]' },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/fonts/*',
-                to: 'assets/fonts/[name][ext]',
-            },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/shaders/*',
-                to: 'assets/shaders/[name][ext]',
-            },
-            { from: path.join(__dirname, 'public') },
-        ],
-    },
-    html: {
-        template: './index.html',
-    },
-    server: {
-        port: 8443,
-        compress: true,
-    },
-    dev: {
-        hmr: true,
-    },
-    performance: {
-        // Configure Rsbuild's native bundle analyzer
-        bundleAnalyze:
-            process.env.BUNDLE_ANALYZE === 'true'
-                ? {
-                      analyzerMode: 'server',
-                      analyzerHost: 'localhost',
-                      analyzerPort: 8888,
-                      openAnalyzer: true,
-                      generateStatsFile: true,
-                      statsFilename: 'stats.json',
-                  }
-                : undefined,
-    },
-    tools: {
-        rspack: {
-            plugins: [],
-            resolve: {},
-            module: {
-                rules: [
-                    {
-                        test: /\.xml$/,
-                        exclude: /node_modules/,
-                        use: 'raw-loader',
-                    },
-                ],
-            },
-        },
-    },
-});
-: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/_common/base/server_time.ts'),
-            '_common/utility
-            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
-            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
-            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
-            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
-            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
-            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
-            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
-            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
-            // Both applications must observe the same MobX state and React runtime.
-            mobx: path.resolve(__dirname, './node_modules/mobx'),
-            'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
-        },
-    },
-    output: {
-        copy: [
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/*',
-                to: 'js/smartcharts/[name][ext]',
-                globOptions: {
-                    ignore: ['**/*.LICENSE.txt'],
-                },
-            },
-            { from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/*', to: 'assets/[name][ext]' },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/fonts/*',
-                to: 'assets/fonts/[name][ext]',
-            },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/shaders/*',
-                to: 'assets/shaders/[name][ext]',
-            },
-            { from: path.join(__dirname, 'public') },
-        ],
-    },
-    html: {
-        template: './index.html',
-    },
-    server: {
-        port: 8443,
-        compress: true,
-    },
-    dev: {
-        hmr: true,
-    },
-    performance: {
-        // Configure Rsbuild's native bundle analyzer
-        bundleAnalyze:
-            process.env.BUNDLE_ANALYZE === 'true'
-                ? {
-                      analyzerMode: 'server',
-                      analyzerHost: 'localhost',
-                      analyzerPort: 8888,
-                      openAnalyzer: true,
-                      generateStatsFile: true,
-                      statsFilename: 'stats.json',
-                  }
-                : undefined,
-    },
-    tools: {
-        rspack: {
-            plugins: [],
-            resolve: {},
-            module: {
-                rules: [
-                    {
-                        test: /\.xml$/,
-                        exclude: /node_modules/,
-                        use: 'raw-loader',
-                    },
-                ],
-            },
-        },
-    },
-});
-: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/_common/utility.js'),
+
+            // The official core socket module must never create a second connection.
+            '_common/base/socket_base$': path.resolve(
+                __dirname,
+                './src/pages/dtrader/official-engine/shared-binary-socket-bridge.ts'
+            ),
+            '_common/base/server_time$': path.resolve(
+                __dirname,
+                './vendor/dtrader-template/packages/trader/src/_common/base/server_time.ts'
+            ),
+            '_common/utility$': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/_common/utility.js'),
             _common: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/_common'),
-            'Services': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Services'),
-            'Constants/ui
-            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
-            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
-            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
-            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
-            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
-            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
-            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
-            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
-            // Both applications must observe the same MobX state and React runtime.
-            mobx: path.resolve(__dirname, './node_modules/mobx'),
-            'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
-        },
-    },
-    output: {
-        copy: [
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/*',
-                to: 'js/smartcharts/[name][ext]',
-                globOptions: {
-                    ignore: ['**/*.LICENSE.txt'],
-                },
-            },
-            { from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/*', to: 'assets/[name][ext]' },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/fonts/*',
-                to: 'assets/fonts/[name][ext]',
-            },
-            {
-                from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/shaders/*',
-                to: 'assets/shaders/[name][ext]',
-            },
-            { from: path.join(__dirname, 'public') },
-        ],
-    },
-    html: {
-        template: './index.html',
-    },
-    server: {
-        port: 8443,
-        compress: true,
-    },
-    dev: {
-        hmr: true,
-    },
-    performance: {
-        // Configure Rsbuild's native bundle analyzer
-        bundleAnalyze:
-            process.env.BUNDLE_ANALYZE === 'true'
-                ? {
-                      analyzerMode: 'server',
-                      analyzerHost: 'localhost',
-                      analyzerPort: 8888,
-                      openAnalyzer: true,
-                      generateStatsFile: true,
-                      statsFilename: 'stats.json',
-                  }
-                : undefined,
-    },
-    tools: {
-        rspack: {
-            plugins: [],
-            resolve: {},
-            module: {
-                rules: [
-                    {
-                        test: /\.xml$/,
-                        exclude: /node_modules/,
-                        use: 'raw-loader',
-                    },
-                ],
-            },
-        },
-    },
-});
-: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Constants/ui'),
+
+            // Package-local aliases used by the official core, trader and reports sources.
+            Services: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Services'),
+            'Constants/ui$': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Constants/ui'),
             Constants: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Constants'),
             Utils: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Utils'),
             AppV2: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/AppV2'),
@@ -363,7 +70,8 @@ export default defineConfig({
             Stores: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/Stores'),
             Translations: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/translations'),
             Types: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/Types'),
-            // Official Deriv DTrader workspace (pinned Git submodule).
+
+            // Resolve the official monorepo workspaces from the pinned submodule.
             '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
             '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
             '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
@@ -372,6 +80,7 @@ export default defineConfig({
             '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
             '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
             '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
+
             // Both applications must observe the same MobX state and React runtime.
             mobx: path.resolve(__dirname, './node_modules/mobx'),
             'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
@@ -409,7 +118,6 @@ export default defineConfig({
         hmr: true,
     },
     performance: {
-        // Configure Rsbuild's native bundle analyzer
         bundleAnalyze:
             process.env.BUNDLE_ANALYZE === 'true'
                 ? {
@@ -429,7 +137,7 @@ export default defineConfig({
             module: {
                 rules: [
                     {
-                        test: /\.xml$/,
+                        test: /\\.xml$/,
                         exclude: /node_modules/,
                         use: 'raw-loader',
                     },
