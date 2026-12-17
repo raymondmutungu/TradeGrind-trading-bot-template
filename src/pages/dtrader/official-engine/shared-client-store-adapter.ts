@@ -1,3 +1,5 @@
+import { isCryptocurrency } from '@deriv/shared';
+
 /**
  * Read-only client-store facade for the official DTrader store contract.
  *
@@ -47,6 +49,14 @@ type TOfficialClientStoreFacade = {
     landing_company_shortcode: string;
     has_any_real_account: boolean;
     has_active_real_account: boolean;
+    is_eu: boolean;
+    is_eu_country: boolean;
+    is_cr_account: boolean;
+    is_mf_account: boolean;
+    is_single_currency: boolean;
+    clients_country: string;
+    default_currency: string;
+    is_crypto: (currency?: string) => boolean;
     is_client_store_initialized: boolean;
     is_logging_in: boolean;
     has_logged_out: boolean;
@@ -148,6 +158,31 @@ export const createOfficialClientStoreAdapter = <T extends object>(
         get has_active_real_account() {
             return !tradegrindClient.is_virtual && tradegrindClient.is_logged_in;
         },
+        get is_eu() {
+            const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
+            return String(account.landing_company_shortcode ?? account.landing_company_name ?? '') === 'maltainvest';
+        },
+        get is_eu_country() {
+            const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
+            return String(account.landing_company_shortcode ?? account.landing_company_name ?? '') === 'maltainvest';
+        },
+        get is_cr_account() {
+            return tradegrindClient.loginid.startsWith('CR');
+        },
+        get is_mf_account() {
+            return tradegrindClient.loginid.startsWith('MF');
+        },
+        get is_single_currency() {
+            return true;
+        },
+        get clients_country() {
+            const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
+            return String(account.residence ?? account.country_code ?? '');
+        },
+        get default_currency() {
+            return tradegrindClient.currency || 'USD';
+        },
+        is_crypto: (currency?: string) => isCryptocurrency(currency || tradegrindClient.currency),
         is_client_store_initialized: true,
         is_logging_in: false,
         is_logged_out: false,
