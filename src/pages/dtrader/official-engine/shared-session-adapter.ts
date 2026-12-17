@@ -54,6 +54,8 @@ export const createOfficialTraderWebSocket = () => {
             { proposal_open_contract: 1, ...(contract_id ? { contract_id } : {}) },
             callback
         );
+    const subscribeBalance = (callback: (response: any) => void) => subscribe({ balance: 1 }, callback);
+    const subscribeTransaction = (callback: (response: any) => void) => subscribe({ transaction: 1 }, callback);
 
     const ws = {
         activeSymbols,
@@ -64,6 +66,12 @@ export const createOfficialTraderWebSocket = () => {
         },
         buy: ({ proposal_id, price, passthrough }: { proposal_id: string; price: string | number; passthrough?: unknown }) =>
             getApi().send({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
+        sell: (contract_id: number, bid_price: number) => getApi().send({ sell: contract_id, price: bid_price }),
+        cancelContract: (contract_id: number) => getApi().send({ cancel: contract_id }),
+        portfolio: () => getApi().send({ portfolio: 1 }),
+        getTicksHistory: (request: Record<string, unknown>) => getApi().send(request),
+        subscribeBalance,
+        subscribeTransaction,
         contractUpdate: (contract_id: number, limit_order: Record<string, unknown>) =>
             getApi().send({ contract_update: 1, contract_id, limit_order }),
         contractUpdateHistory: (contract_id?: number) =>
@@ -91,6 +99,10 @@ export const createOfficialTraderWebSocket = () => {
             },
         },
         time: () => getApi().send({ time: 1 }),
+        profitTable: (limit?: number, offset?: number, date_boundaries?: Record<string, unknown>) =>
+            getApi().send({ profit_table: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(date_boundaries || {}) }),
+        statement: (limit?: number, offset?: number, properties?: Record<string, unknown>) =>
+            getApi().send({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
         tradingTimes: (date: string) => getApi().send({ trading_times: date }),
         wait: (...responses: string[]) => getApi().expectResponse(...responses),
     };
