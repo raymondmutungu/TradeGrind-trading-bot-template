@@ -26,20 +26,20 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
             const initialize = async (): Promise<void> => {
                 // TradeGrind may already be fetching symbols during
                 // authorization. Reuse that request whenever it is current.
-                const request = api.active_symbols_promise ?? api.getActiveSymbols();
-                api.active_symbols_promise = request;
+                let latestRequest = api.active_symbols_promise ?? api.getActiveSymbols();
+                api.active_symbols_promise = latestRequest;
 
                 try {
-                    await request;
+                    await latestRequest;
 
                     // A cached promise can resolve without symbols (for
                     // example, after a reconnect invalidates the symbol
                     // cache). Never report initialization as successful
                     // until the shared store actually contains symbols.
                     if (!api.active_symbols?.length || !api.has_active_symbols) {
-                        const retry = api.getActiveSymbols();
-                        api.active_symbols_promise = retry;
-                        await retry;
+                        latestRequest = api.getActiveSymbols();
+                        api.active_symbols_promise = latestRequest;
+                        await latestRequest;
                     }
 
                     if (!api.active_symbols?.length) {
@@ -48,7 +48,7 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
                 } catch (error) {
                     // Permit a later retry, but do not clear a newer request
                     // installed by another part of the API lifecycle.
-                    if (api.active_symbols_promise === request) {
+                    if (api.active_symbols_promise === latestRequest) {
                         api.active_symbols_promise = null;
                     }
                     throw error;
