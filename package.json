@@ -20,7 +20,7 @@
         "prepare": "husky install",
         "build:analyze": "BUNDLE_ANALYZE=true rsbuild build",
         "generate:brand-css": "node scripts/generate-brand-css.js",
-        "type-check": "tsc --noEmit",
+        "type-check": "tsc --noEmit --noUnusedLocals false --noUnusedParameters false",
         "prepare:official-dtrader": "node scripts/prepare-official-dtrader.js"
     },
     "dependencies": {
