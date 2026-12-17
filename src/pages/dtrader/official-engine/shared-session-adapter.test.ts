@@ -67,7 +67,7 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
     });
 
-    it('also guards raw buy requests sent through the shared API facade', () => {
+    it('also guards raw buy requests sent through the shared API facade', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
         const ws = createOfficialTraderWebSocket();
@@ -75,7 +75,7 @@ describe('official DTrader shared-session adapter', () => {
         expect(() => ws.send({ buy: 'proposal-2', price: 1 })).toThrow(
             'DTrader purchases are currently restricted to an authorized Demo account.'
         );
-        return expect(ws.authorized.send({ buy: 'proposal-3', price: 1 })).rejects.toThrow(
+        await expect(ws.authorized.send({ buy: 'proposal-3', price: 1 })).rejects.toThrow(
             'DTrader purchases are currently restricted to an authorized Demo account.'
         );
         expect(api.send).not.toHaveBeenCalled();
