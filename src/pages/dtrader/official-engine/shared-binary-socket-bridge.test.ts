@@ -48,6 +48,15 @@ describe('official BinarySocket shared-session bridge', () => {
         expect(api.send).toHaveBeenCalledWith({ balance: 1 });
     });
 
+    it('forgets multiple shared streams when the official trader requests cleanup', async () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+
+        await SharedBinarySocket.forgetAll('proposal_open_contract', 'transaction');
+
+        expect(api.forgetAll).toHaveBeenCalledWith('proposal_open_contract', 'transaction');
+    });
+
     it('blocks official socket creation, closure and account switching', () => {
         const error = 'Official DTrader socket lifecycle is disabled';
         expect(() => SharedBinarySocket.init()).not.toThrow();
