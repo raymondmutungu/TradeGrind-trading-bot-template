@@ -30,13 +30,51 @@ type TOfficialAccount = {
     session_start: number;
 };
 
+type TOfficialClientStoreFacade = {
+    loginid: string;
+    current_account: TOfficialAccount | null;
+    balance: string | number;
+    currency: string;
+    is_logged_in: boolean;
+    is_authorize: boolean;
+    is_virtual: boolean;
+    account_type: string;
+    is_options_blocked: boolean;
+    is_multipliers_only: boolean;
+    email: string;
+    email_address: string;
+    residence: string;
+    landing_company_shortcode: string;
+    has_any_real_account: boolean;
+    has_active_real_account: boolean;
+    is_client_store_initialized: boolean;
+    is_logging_in: boolean;
+    has_logged_out: boolean;
+    setIsAuthorize: () => void;
+    setBalanceActiveAccount: () => void;
+    responseAuthorize: () => void;
+    setLoginId: () => void;
+    setIsLoggingIn: () => void;
+    setInitialized: () => void;
+    setIsClientStoreInitialized: () => void;
+    setLogout: () => void;
+    selectCurrency: () => void;
+    setShouldRedirectToLogin: () => void;
+    responsePayoutCurrencies: () => void;
+    removeTokenFromUrl: () => void;
+    init: () => Promise<boolean>;
+    logout: () => Promise<never>;
+    switchAccount: (accountId: string, accountType: 'real' | 'demo') => Promise<never>;
+    resetVirtualBalance: () => Promise<never>;
+};
+
 const SESSION_OWNERSHIP_ERROR =
     'TradeGrind manages the Deriv account session. Account switching and logout must be performed in TradeGrind.';
 
 export const createOfficialClientStoreAdapter = <T extends object>(
     tradegrindClient: TTradeGrindClient,
     officialClientStore: T
-): T => {
+): T & TOfficialClientStoreFacade => {
     const getCurrentAccount = (): TOfficialAccount | null => {
         if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in) return null;
 
