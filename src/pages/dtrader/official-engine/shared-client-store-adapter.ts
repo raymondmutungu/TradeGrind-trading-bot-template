@@ -77,7 +77,7 @@ export const createOfficialClientStoreAdapter = <T extends object>(
     isAuthorized: () => boolean = () => tradegrindClient.is_logged_in
 ): T & TOfficialClientStoreFacade => {
     const getCurrentAccount = (): TOfficialAccount | null => {
-        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in || !isAuthorized()) return null;
+        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in) return null;
 
         const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
         const numericBalance = Number(tradegrindClient.balance);
