@@ -36,7 +36,6 @@ const DTrader = () => {
     const [barrier, setBarrier] = useState(5);
     const [stake, setStake] = useState('1');
     const [quote, setQuote] = useState<TQuote | null>(null);
-    const [contract, setContract] = useState<TOpenContract | null>(null);
     const [positions, setPositions] = useState<TOpenContract[]>([]);
     const [loadingSymbols, setLoadingSymbols] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -45,7 +44,6 @@ const DTrader = () => {
 
     const isConnected = connectionStatus === CONNECTION_STATUS.OPENED && !!api_base.api;
     const needsBarrier = NEEDS_BARRIER.has(contractType);
-    const isContractOpen = !!contract && contract.status === 'open' && !contract.is_sold && !contract.is_expired;
     const currency = client.currency || 'USD';
     const balance = Number(client.balance || 0);
 
@@ -104,7 +102,6 @@ const DTrader = () => {
                 next[index] = update;
                 return next;
             });
-            setContract(current => Number(current?.contract_id) === Number(update.contract_id) ? update : current);
             if (update.status && update.status !== 'open') {
                 setQuote(null);
                 setMessage(update.status === 'won' ? `Contract ${update.contract_id} settled: Won.` : update.status === 'lost' ? `Contract ${update.contract_id} settled: Lost.` : `Contract ${update.contract_id} settled.`);
@@ -182,7 +179,6 @@ const DTrader = () => {
             }
             const contractId = Number(response.buy.contract_id);
             const newPosition: TOpenContract = { contract_id: contractId, status: 'open', buy_price: Number(response.buy.buy_price), longcode: quote.longcode };
-            setContract(newPosition);
             setPositions(current => [newPosition, ...current.filter(item => Number(item.contract_id) !== contractId)]);
             setQuote(null);
             setMessage('Purchase confirmed by Deriv. Waiting for live contract updates…');
@@ -195,7 +191,6 @@ const DTrader = () => {
             if (openResponse?.subscription?.id) subscriptionIdsRef.current.push(String(openResponse.subscription.id));
             if (openResponse?.proposal_open_contract) {
                 const opened = openResponse.proposal_open_contract as TOpenContract;
-                setContract(opened);
                 setPositions(current => [opened, ...current.filter(item => Number(item.contract_id) !== contractId)]);
             }
         } catch (error) {
