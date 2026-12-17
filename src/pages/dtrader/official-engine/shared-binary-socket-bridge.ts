@@ -35,6 +35,8 @@ const SharedBinarySocket = {
     },
     availability,
     getAvailability,
+    isSiteDown: (status: string) => /^down$/i.test(status),
+    isSiteUpdating: (status: string) => /^updating$/i.test(status),
     setAvailability: (status: string) => {
         availability.is_up = /^up$/i.test(status);
         availability.is_updating = /^updating$/i.test(status);
