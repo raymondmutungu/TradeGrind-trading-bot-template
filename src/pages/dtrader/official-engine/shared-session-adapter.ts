@@ -46,6 +46,28 @@ export const getTradeGrindApi = (): TDerivApi => {
     return api;
 };
 
+// Fail closed: new DTrader purchases are Demo-only until a separate
+// explicit Real-account enable-and-confirm flow is implemented.
+let isDemoAccountForPurchases: () => boolean = () => false;
+
+export const setDemoAccountPurchaseGuard = (guard: () => boolean) => {
+    isDemoAccountForPurchases = guard;
+    return () => {
+        if (isDemoAccountForPurchases === guard) isDemoAccountForPurchases = () => false;
+    };
+};
+
+export const assertDemoPurchaseAllowed = () => {
+    if (!isDemoAccountForPurchases()) {
+        throw new Error('DTrader purchases are currently restricted to an authorized Demo account.');
+    }
+};
+
+const sendThroughTradeGrind = (request: Record<string, unknown>) => {
+    if (Object.prototype.hasOwnProperty.call(request, 'buy')) assertDemoPurchaseAllowed();
+    return getTradeGrindApi().send(request);
+};
+
 const subscribe = (request: Record<string, unknown>, callback: (response: any) => void) =>
     getTradeGrindApi().subscribe(request).subscribe(callback, callback);
 
@@ -87,11 +109,11 @@ export const createOfficialTraderWebSocket = () => {
         activeSymbols,
         authorized: {
             activeSymbols,
-            send: async (request: Record<string, unknown>) => getTradeGrindApi().send(request),
+            send: async (request: Record<string, unknown>) => sendThroughTradeGrind(request),
             subscribeProposalOpenContract,
         },
         buy: ({ proposal_id, price, passthrough }: { proposal_id: string; price: string | number; passthrough?: unknown }) =>
-            getTradeGrindApi().send({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
+            sendThroughTradeGrind({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
         sell: (contract_id: number, bid_price: number) => getTradeGrindApi().send({ sell: contract_id, price: bid_price }),
         cancelContract: (contract_id: number) => getTradeGrindApi().send({ cancel: contract_id }),
         portfolio: () => getTradeGrindApi().send({ portfolio: 1 }),
@@ -109,7 +131,7 @@ export const createOfficialTraderWebSocket = () => {
         forget: (id: string) => getTradeGrindApi().forget(id),
         forgetAll: (...streams: string[]) => getTradeGrindApi().forgetAll(...streams),
         forgetStream: (id: string) => getTradeGrindApi().forget(id),
-        send: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
+        send: (request: Record<string, unknown>) => sendThroughTradeGrind(request),
         // Required by the official @deriv/api useAPI/useSubscription hooks.
         // This returns the existing TradeGrind observable, not a new socket.
         subscribe: (request: Record<string, unknown>) => getTradeGrindApi().subscribe(request),
@@ -138,7 +160,7 @@ export const createOfficialTraderWebSocket = () => {
             },
             send: (request: Record<string, unknown>) => {
                 const storage = getTradeGrindApi().storage;
-                return storage?.send ? storage.send(request) : getTradeGrindApi().send(request);
+                return storage?.send ? (Object.prototype.hasOwnProperty.call(request, 'buy') ? sendThroughTradeGrind(request) : storage.send(request)) : sendThroughTradeGrind(request);
             },
         },
         time: () => getTradeGrindApi().send({ time: 1 }),
