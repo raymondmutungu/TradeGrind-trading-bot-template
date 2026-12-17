@@ -71,15 +71,26 @@ export default defineConfig({
             Translations: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/translations'),
             Types: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/Types'),
 
-            // Resolve the official monorepo workspaces from the pinned submodule.
-            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
-            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
-            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
-            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
-            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
-            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
-            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
-            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
+            // Resolve official workspace package roots and subpaths explicitly.
+            // Keep api-v2 separate from api; both packages exist upstream.
+            '@deriv/api-v2$': path.resolve(__dirname, './vendor/dtrader-template/packages/api-v2'),
+            '@deriv/api-v2/': path.resolve(__dirname, './vendor/dtrader-template/packages/api-v2'),
+            '@deriv/api$': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
+            '@deriv/api/': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
+            '@deriv/components$': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
+            '@deriv/components/': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
+            '@deriv/core$': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
+            '@deriv/core/': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
+            '@deriv/reports$': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
+            '@deriv/reports/': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
+            '@deriv/shared$': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
+            '@deriv/shared/': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
+            '@deriv/stores$': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
+            '@deriv/stores/': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
+            '@deriv/trader$': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
+            '@deriv/trader/': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
+            '@deriv/utils$': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
+            '@deriv/utils/': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
 
             // Both applications must observe the same MobX state and React runtime.
             mobx: path.resolve(__dirname, './node_modules/mobx'),
