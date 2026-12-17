@@ -68,7 +68,7 @@ export const createOfficialTraderWebSocket = () => {
     const subscribeTransaction = (callback: (response: any) => void) => subscribe({ transaction: 1 }, callback);
     const reconnectCallbacks = new Set<() => void>();
     const disconnectCallbacks = new Set<() => void>();
-    let hasSeenFirstOpen = false;
+    let hasSeenFirstOpen = connectionStatus$.getValue() === CONNECTION_STATUS.OPENED;
     let connectionStatusSubscription: { unsubscribe: () => void } | undefined;
 
     const ensureConnectionListener = () => {
