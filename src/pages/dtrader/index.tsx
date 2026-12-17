@@ -129,6 +129,7 @@ const DTrader = () => {
     useEffect(() => {
         if (!isConnected || !isAuthorized || !client.is_logged_in || !client.loginid) return;
         let cancelled = false;
+        const restoredSubscriptionIds: string[] = [];
 
         const restorePortfolio = async () => {
             try {
@@ -176,8 +177,10 @@ const DTrader = () => {
                         }
                         if (openResponse?.error) continue;
                         const subscriptionId = openResponse?.subscription?.id;
-                        if (subscriptionId && !subscriptionIdsRef.current.includes(String(subscriptionId))) {
-                            subscriptionIdsRef.current.push(String(subscriptionId));
+                        if (subscriptionId) {
+                            const normalizedId = String(subscriptionId);
+                            if (!subscriptionIdsRef.current.includes(normalizedId)) subscriptionIdsRef.current.push(normalizedId);
+                            restoredSubscriptionIds.push(normalizedId);
                         }
                         const liveContract = openResponse?.proposal_open_contract as TOpenContract | undefined;
                         if (liveContract?.contract_id) {
@@ -196,7 +199,11 @@ const DTrader = () => {
         };
 
         void restorePortfolio();
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+            if (api_base.api) restoredSubscriptionIds.forEach(id => void api_base.api?.send({ forget: id }));
+            subscriptionIdsRef.current = subscriptionIdsRef.current.filter(id => !restoredSubscriptionIds.includes(id));
+        };
     }, [isConnected, isAuthorized, client.is_logged_in, client.loginid]);
 
     const requestQuote = useCallback(async () => {
