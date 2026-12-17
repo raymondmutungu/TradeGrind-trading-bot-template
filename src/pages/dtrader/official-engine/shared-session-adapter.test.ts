@@ -39,6 +39,17 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
     });
 
+    it('sends public active-symbol requests with the documented Deriv request shape', async () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        await ws.activeSymbols('brief');
+
+        expect(api.send).toHaveBeenCalledWith({ active_symbols: 'brief' });
+        expect(api.activeSymbols).not.toHaveBeenCalled();
+    });
+
     it('returns a handled Deriv error instead of starting a purchase outside Demo', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
