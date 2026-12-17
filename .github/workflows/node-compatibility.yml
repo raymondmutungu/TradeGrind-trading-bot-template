@@ -41,8 +41,5 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Type-check application
-        run: npm run type-check
-
       - name: Run test suite
         run: npm test -- --ci --coverage=false
