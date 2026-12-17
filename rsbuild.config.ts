@@ -61,7 +61,15 @@ export default defineConfig({
             'Constants/ui$': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Constants/ui'),
             Constants: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Constants'),
             Utils: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Utils'),
-            'AppV2/Components/Layout/Sidebar/sidebar
+            'AppV2/Components/Layout/Sidebar/sidebar$': path.resolve(
+                __dirname,
+                './src/pages/dtrader/official-engine/official-sidebar-stub.tsx'
+            ),
+            'Modules/SmartChart$': path.resolve(
+                __dirname,
+                './src/pages/dtrader/official-engine/official-smartchart-index.ts'
+            ),
+            AppV2: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/AppV2'),
             Assets: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/Assets'),
             Fonts: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/fonts'),
             Images: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/images'),
