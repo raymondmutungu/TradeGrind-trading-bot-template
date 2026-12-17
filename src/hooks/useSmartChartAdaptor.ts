@@ -45,7 +45,8 @@ interface UseSmartChartAdaptorReturn {
  * Handles adapter initialization, data fetching, and subscription management
  * with proper memoization and memory leak prevention
  */
-export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
+export const useSmartChartAdaptor = (options: { preserveOtherSubscriptions?: boolean } = {}): UseSmartChartAdaptorReturn => {
+    const preserveOtherSubscriptions = options.preserveOtherSubscriptions ?? false;
     // State management
     const [adapter, setAdapter] = useState<SmartchartsChampionAdapter | null>(null);
     const [adapterInitialized, setAdapterInitialized] = useState(false);
@@ -292,15 +293,18 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
             });
             cleanupFunctionsRef.current = [];
 
-            // Unsubscribe from all ticks
-            try {
-                chart_api.api?.forgetAll('ticks');
-            } catch (err) {
-                logger.error('Error forgetting ticks:', err);
+            // Only clear global tick subscriptions when this chart owns the whole chart session.
+            // Embedded charts must not interrupt other platform widgets using the shared Deriv socket.
+            if (!preserveOtherSubscriptions) {
+                try {
+                    chart_api.api?.forgetAll('ticks');
+                } catch (err) {
+                    logger.error('Error forgetting ticks:', err);
+                }
             }
 
-            // Clean up adapter subscriptions
-            if (adapter?.transport) {
+            // Clean up adapter subscriptions only when global cleanup is allowed.
+            if (!preserveOtherSubscriptions && adapter?.transport) {
                 try {
                     adapter.transport.unsubscribeAll('ticks');
                 } catch (err) {
@@ -314,7 +318,7 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
                 retryTimeoutRef.current = null;
             }
         };
-    }, [adapter]);
+    }, [adapter, preserveOtherSubscriptions]);
 
     // Return object without useMemo wrapper (callbacks are already memoized)
     return {
