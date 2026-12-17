@@ -39,14 +39,18 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
     });
 
-    it('blocks new purchases unless the active TradeGrind account is Demo', () => {
+    it('returns a handled Deriv error instead of starting a purchase outside Demo', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
         const ws = createOfficialTraderWebSocket();
 
-        expect(() => ws.buy({ proposal_id: 'proposal-real', price: 1 })).toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
+        await expect(ws.buy({ proposal_id: 'proposal-real', price: 1 })).resolves.toMatchObject({
+            msg_type: 'buy',
+            error: {
+                code: 'DemoOnly',
+                message: 'DTrader purchases are currently restricted to an authorized Demo account.',
+            },
+        });
         expect(api.send).not.toHaveBeenCalled();
     });
 
@@ -57,9 +61,9 @@ describe('official DTrader shared-session adapter', () => {
         let isDemo = false;
         setDemoAccountPurchaseGuard(() => isDemo);
 
-        expect(() => ws.buy({ proposal_id: 'proposal-1', price: 1 })).toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
+        await expect(ws.buy({ proposal_id: 'proposal-1', price: 1 })).resolves.toMatchObject({
+            error: { code: 'DemoOnly' },
+        });
         isDemo = true;
         await ws.buy({ proposal_id: 'proposal-1', price: 1 });
 
@@ -72,12 +76,12 @@ describe('official DTrader shared-session adapter', () => {
         api_base.api = api as unknown as typeof api_base.api;
         const ws = createOfficialTraderWebSocket();
 
-        expect(() => ws.send({ buy: 'proposal-2', price: 1 })).toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
-        await expect(ws.authorized.send({ buy: 'proposal-3', price: 1 })).rejects.toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
+        await expect(ws.send({ buy: 'proposal-2', price: 1 })).resolves.toMatchObject({
+            error: { code: 'DemoOnly' },
+        });
+        await expect(ws.authorized.send({ buy: 'proposal-3', price: 1 })).resolves.toMatchObject({
+            error: { code: 'DemoOnly' },
+        });
         expect(api.send).not.toHaveBeenCalled();
     });
 
@@ -86,9 +90,9 @@ describe('official DTrader shared-session adapter', () => {
         api_base.api = api as unknown as typeof api_base.api;
         const ws = createOfficialTraderWebSocket();
 
-        expect(() => ws.storage.send?.({ buy: 'proposal-real', price: 1 })).toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
+        await expect(ws.storage.send?.({ buy: 'proposal-real', price: 1 })).resolves.toMatchObject({
+            error: { code: 'DemoOnly' },
+        });
         expect(api.send).not.toHaveBeenCalled();
         expect(api.storage.send).not.toHaveBeenCalled();
 
