@@ -124,6 +124,9 @@
             ],
             "Translations/*": [
                 "../vendor/dtrader-template/packages/trader/src/public/translations/*"
+            ],
+            "AppV2/Components/Layout/Sidebar/sidebar": [
+                "./pages/dtrader/official-engine/official-sidebar-stub.tsx"
             ]
         },
         "esModuleInterop": true,
