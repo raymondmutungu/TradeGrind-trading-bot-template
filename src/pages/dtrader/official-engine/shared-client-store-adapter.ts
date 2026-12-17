@@ -35,6 +35,8 @@ type TOfficialAccount = {
 type TOfficialClientStoreFacade = {
     loginid: string;
     current_account: TOfficialAccount | null;
+    account_list: Array<Record<string, unknown>>;
+    accounts: Record<string, Record<string, unknown>>;
     balance: string | number;
     currency: string;
     is_logged_in: boolean;
@@ -113,6 +115,32 @@ export const createOfficialClientStoreAdapter = <T extends object>(
         },
         get current_account() {
             return getCurrentAccount();
+        },
+        get account_list() {
+            return (tradegrindClient.account_list ?? []).map(account => ({
+                loginid: String(account.loginid ?? ''),
+                is_virtual: !!account.is_virtual,
+                currency: String(account.currency ?? ''),
+                email: String(account.email ?? ''),
+                landing_company_shortcode: String(account.landing_company_shortcode ?? account.landing_company_name ?? ''),
+                residence: String(account.residence ?? account.country_code ?? ''),
+                country_code: String(account.country_code ?? account.residence ?? ''),
+            }));
+        },
+        get accounts() {
+            const mapped: Record<string, Record<string, unknown>> = {};
+            Object.entries(tradegrindClient.accounts ?? {}).forEach(([loginid, account]) => {
+                mapped[loginid] = {
+                    loginid,
+                    is_virtual: !!account.is_virtual,
+                    currency: String(account.currency ?? ''),
+                    email: String(account.email ?? ''),
+                    landing_company_shortcode: String(account.landing_company_shortcode ?? account.landing_company_name ?? ''),
+                    residence: String(account.residence ?? account.country_code ?? ''),
+                    country_code: String(account.country_code ?? account.residence ?? ''),
+                };
+            });
+            return mapped;
         },
         get balance() {
             return tradegrindClient.balance;
