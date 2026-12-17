@@ -68,7 +68,7 @@ const SharedBinarySocket = {
     close: rejectIndependentSocketLifecycle,
     closeAndOpenNewConnection: rejectIndependentSocketLifecycle,
     handleAccountTypeChange: rejectIndependentSocketLifecycle,
-    clear: rejectIndependentSocketLifecycle,
+    clear: () => undefined,
     setWSUrl: rejectIndependentSocketLifecycle,
 };
 
