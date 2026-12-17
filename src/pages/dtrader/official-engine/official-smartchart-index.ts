@@ -1,4 +1,5 @@
 import { getUrlBase } from '@deriv/shared';
+import '../../../../vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/smartcharts.css';
 import {
     setSmartChartsPublicPath,
     SmartChart,
