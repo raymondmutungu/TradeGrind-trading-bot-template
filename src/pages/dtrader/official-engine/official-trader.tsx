@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
+// @ts-expect-error The pinned official DTrader workspace ships React Router v5 runtime without bundled declarations.
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
 import OfficialClientStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/client-store';
 import OfficialCommonStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/common-store';
@@ -54,7 +55,7 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
         coreStore.portfolio = new OfficialPortfolioStore(coreStore);
         coreStore.contract_replay = new OfficialContractReplayStore(coreStore);
         coreStore.contract_trade = new OfficialContractTradeStore(coreStore);
-        coreStore.chart_barrier_store = new ChartBarrierStore(coreStore);
+        coreStore.chart_barrier_store = new ChartBarrierStore();
         coreStore.traders_hub = new OfficialTradersHubStore(coreStore);
 
         cachedPassthrough = {
