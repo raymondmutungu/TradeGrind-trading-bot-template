@@ -77,6 +77,7 @@ export default defineConfig({
             'Constants/ui$': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Constants/ui'),
             Constants: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Constants'),
             Components: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Components'),
+            Containers: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Containers'),
             'Stores/useReportsStores
             Utils: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Utils'),
             'AppV2/Components/Layout/Sidebar/sidebar$': path.resolve(
