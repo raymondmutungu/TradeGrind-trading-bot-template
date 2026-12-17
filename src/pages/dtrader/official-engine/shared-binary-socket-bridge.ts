@@ -25,7 +25,7 @@ const getAvailability = () => availability;
 
 const SharedBinarySocket = {
     // BinarySocketBase compatibility used by official core utilities.
-    get: () => getTradeGrindApi(),
+    get: () => api_base.api,
     getSocket,
     isReady: () => getReadyState() === 1,
     isClose: () => getReadyState() === undefined || getReadyState() === 2 || getReadyState() === 3,
@@ -41,7 +41,7 @@ const SharedBinarySocket = {
         availability.is_down = /^down$/i.test(status);
     },
     blockRequest: (value: unknown) => (api_base.api as any)?.blockRequest?.(value),
-    cache: (api_base.api as any)?.cache,
+    get cache() { return (api_base.api as any)?.cache; },
     sendBuffered: () => undefined,
 
     // The official engine may observe reconnects, but may not own them.
