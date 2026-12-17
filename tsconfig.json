@@ -2,7 +2,11 @@
     "compilerOptions": {
         "target": "ES2020",
         "useDefineForClassFields": true,
-        "lib": ["ES2020", "DOM", "DOM.Iterable"],
+        "lib": [
+            "ES2020",
+            "DOM",
+            "DOM.Iterable"
+        ],
         "module": "ESNext",
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": false,
@@ -19,10 +23,95 @@
         "allowJs": true,
         "baseUrl": "./src",
         "paths": {
-            "@/*": ["./*"]
+            "@/*": [
+                "./*"
+            ],
+            "@deriv/api": [
+                "../vendor/dtrader-template/packages/api"
+            ],
+            "@deriv/api/*": [
+                "../vendor/dtrader-template/packages/api/*"
+            ],
+            "@deriv/components": [
+                "../vendor/dtrader-template/packages/components"
+            ],
+            "@deriv/components/*": [
+                "../vendor/dtrader-template/packages/components/*"
+            ],
+            "@deriv/core": [
+                "../vendor/dtrader-template/packages/core"
+            ],
+            "@deriv/core/*": [
+                "../vendor/dtrader-template/packages/core/*"
+            ],
+            "@deriv/reports": [
+                "../vendor/dtrader-template/packages/reports"
+            ],
+            "@deriv/reports/*": [
+                "../vendor/dtrader-template/packages/reports/*"
+            ],
+            "@deriv/shared": [
+                "../vendor/dtrader-template/packages/shared"
+            ],
+            "@deriv/shared/*": [
+                "../vendor/dtrader-template/packages/shared/*"
+            ],
+            "@deriv/stores": [
+                "../vendor/dtrader-template/packages/stores"
+            ],
+            "@deriv/stores/*": [
+                "../vendor/dtrader-template/packages/stores/*"
+            ],
+            "@deriv/trader": [
+                "../vendor/dtrader-template/packages/trader"
+            ],
+            "@deriv/trader/*": [
+                "../vendor/dtrader-template/packages/trader/*"
+            ],
+            "@deriv/utils": [
+                "../vendor/dtrader-template/packages/utils"
+            ],
+            "@deriv/utils/*": [
+                "../vendor/dtrader-template/packages/utils/*"
+            ],
+            "_common/*": [
+                "../vendor/dtrader-template/packages/trader/src/_common/*"
+            ],
+            "AppV2/*": [
+                "../vendor/dtrader-template/packages/trader/src/AppV2/*"
+            ],
+            "Assets/*": [
+                "../vendor/dtrader-template/packages/trader/src/Assets/*"
+            ],
+            "Constants/*": [
+                "../vendor/dtrader-template/packages/trader/src/Constants/*"
+            ],
+            "Modules/*": [
+                "../vendor/dtrader-template/packages/trader/src/Modules/*"
+            ],
+            "Sass/*": [
+                "../vendor/dtrader-template/packages/trader/src/sass/*"
+            ],
+            "Services/*": [
+                "../vendor/dtrader-template/packages/trader/src/Services/*"
+            ],
+            "Stores/*": [
+                "../vendor/dtrader-template/packages/trader/src/Stores/*"
+            ],
+            "Types": [
+                "../vendor/dtrader-template/packages/trader/src/Types"
+            ],
+            "Utils/*": [
+                "../vendor/dtrader-template/packages/trader/src/Utils/*"
+            ]
         },
         "esModuleInterop": true,
-        "types": ["jest", "@testing-library/jest-dom"]
+        "types": [
+            "jest",
+            "@testing-library/jest-dom"
+        ]
     },
-    "include": ["src"]
+    "include": [
+        "src"
+    ]
 }
