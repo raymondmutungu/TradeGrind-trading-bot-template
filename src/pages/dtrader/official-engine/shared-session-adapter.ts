@@ -7,6 +7,7 @@
  * a TradeGrind reconnect/account-session replacement is picked up automatically.
  */
 import { api_base } from '@/external/bot-skeleton';
+import { CONNECTION_STATUS, connectionStatus$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 type TDerivSubscription = {
     subscribe: (
@@ -24,6 +25,8 @@ type TDerivApi = {
     expectResponse: (...responses: string[]) => Promise<any>;
     storage?: {
         contractsFor: (symbol: string) => Promise<any>;
+        has: (request: Record<string, unknown>) => Promise<boolean>;
+        proposalOpenContract: (request: Record<string, unknown>) => Promise<any>;
         send?: (request: Record<string, unknown>) => Promise<any>;
     };
 };
@@ -56,6 +59,22 @@ export const createOfficialTraderWebSocket = () => {
         );
     const subscribeBalance = (callback: (response: any) => void) => subscribe({ balance: 1 }, callback);
     const subscribeTransaction = (callback: (response: any) => void) => subscribe({ transaction: 1 }, callback);
+    const reconnectCallbacks = new Set<() => void>();
+    const disconnectCallbacks = new Set<() => void>();
+    let hasSeenFirstOpen = false;
+    let connectionStatusSubscription: { unsubscribe: () => void } | undefined;
+
+    const ensureConnectionListener = () => {
+        if (connectionStatusSubscription) return;
+        connectionStatusSubscription = connectionStatus$.subscribe(status => {
+            if (status === CONNECTION_STATUS.OPENED) {
+                if (hasSeenFirstOpen) reconnectCallbacks.forEach(callback => callback());
+                hasSeenFirstOpen = true;
+            } else if (status === CONNECTION_STATUS.CLOSED) {
+                disconnectCallbacks.forEach(callback => callback());
+            }
+        });
+    };
 
     const ws = {
         activeSymbols,
@@ -69,6 +88,10 @@ export const createOfficialTraderWebSocket = () => {
         sell: (contract_id: number, bid_price: number) => getApi().send({ sell: contract_id, price: bid_price }),
         cancelContract: (contract_id: number) => getApi().send({ cancel: contract_id }),
         portfolio: () => getApi().send({ portfolio: 1 }),
+        setOnReconnect: (callback: () => void) => { reconnectCallbacks.add(callback); ensureConnectionListener(); },
+        removeOnReconnect: (callback?: () => void) => { if (callback) reconnectCallbacks.delete(callback); else reconnectCallbacks.clear(); },
+        setOnDisconnect: (callback: () => void) => { disconnectCallbacks.add(callback); ensureConnectionListener(); },
+        removeOnDisconnect: (callback?: () => void) => { if (callback) disconnectCallbacks.delete(callback); else disconnectCallbacks.clear(); },
         getTicksHistory: (request: Record<string, unknown>) => getApi().send(request),
         subscribeBalance,
         subscribeTransaction,
@@ -92,6 +115,16 @@ export const createOfficialTraderWebSocket = () => {
                 const storage = getApi().storage;
                 if (!storage?.contractsFor) throw new Error('Deriv contracts service is unavailable.');
                 return storage.contractsFor(symbol);
+            },
+            has: (request: Record<string, unknown>) => {
+                const storage = getApi().storage;
+                if (!storage?.has) return Promise.resolve(false);
+                return storage.has(request);
+            },
+            proposalOpenContract: (request: Record<string, unknown>) => {
+                const storage = getApi().storage;
+                if (!storage?.proposalOpenContract) throw new Error('Deriv contract cache is unavailable.');
+                return storage.proposalOpenContract(request);
             },
             send: (request: Record<string, unknown>) => {
                 const storage = getApi().storage;
