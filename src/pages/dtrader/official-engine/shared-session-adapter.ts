@@ -110,6 +110,9 @@ export const createOfficialTraderWebSocket = () => {
         forgetAll: (...streams: string[]) => getTradeGrindApi().forgetAll(...streams),
         forgetStream: (id: string) => getTradeGrindApi().forget(id),
         send: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
+        // Required by the official @deriv/api useAPI/useSubscription hooks.
+        // This returns the existing TradeGrind observable, not a new socket.
+        subscribe: (request: Record<string, unknown>) => getTradeGrindApi().subscribe(request),
         subscribeProposal: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe({ proposal: 1, ...request }, callback),
         subscribeProposalOpenContract,
