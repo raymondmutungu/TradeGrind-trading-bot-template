@@ -76,6 +76,6 @@ describe('official DTrader client-store session facade', () => {
         const client = createOfficialClientStoreAdapter(tradegrindClient, {});
 
         expect(client.current_account.token).toBe('');
-        expect(client.getToken).toBeUndefined();
+        expect('getToken' in client).toBe(false);
     });
 });
