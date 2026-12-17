@@ -66,14 +66,19 @@ describe('official BinarySocket shared-session bridge', () => {
         expect(() => SharedBinarySocket.handleAccountTypeChange()).toThrow(error);
     });
 
-    it('blocks the official buy-and-subscribe purchase path outside Demo', async () => {
+    it('returns a Deriv-shaped Demo-only error without subscribing outside Demo', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
 
-        await expect(SharedBinarySocket.buyAndSubscribe({ buy: 'proposal-real', price: 1 })).rejects.toThrow(
-            'DTrader purchases are currently restricted to an authorized Demo account.'
-        );
+        await expect(SharedBinarySocket.buyAndSubscribe({ buy: 'proposal-real', price: 1 })).resolves.toMatchObject({
+            error: {
+                code: 'DemoOnly',
+                message: 'DTrader purchases are currently restricted to an authorized Demo account.',
+            },
+            msg_type: 'buy',
+        });
         expect(api.subscribe).not.toHaveBeenCalled();
+        expect(api.send).not.toHaveBeenCalled();
     });
 
     it('fails closed if the TradeGrind session is absent', () => {
