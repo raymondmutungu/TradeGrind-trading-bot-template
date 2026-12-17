@@ -25,7 +25,7 @@ const getAvailability = () => availability;
 
 const SharedBinarySocket = {
     // BinarySocketBase compatibility used by official core utilities.
-    get: () => api_base.api,
+    get: getTradeGrindApi,
     getSocket,
     isReady: () => getReadyState() === 1,
     isClose: () => getReadyState() === undefined || getReadyState() === 2 || getReadyState() === 3,
@@ -78,6 +78,7 @@ const SharedBinarySocket = {
     tradingTimes: sharedWs.tradingTimes,
     wait: sharedWs.wait,
     send: sharedWs.send,
+    subscribe: sharedWs.subscribe,
 
     // These methods are deliberately blocked: they would let official DTrader
     // replace or terminate the TradeGrind-owned account connection.
