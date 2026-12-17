@@ -1,0 +1,101 @@
+/**
+ * Shared-session adapter for Deriv's official DTrader engine.
+ *
+ * This adapter deliberately does not construct a WebSocket, authorize an account,
+ * or persist tokens. Every request/subscription is delegated to TradeGrind's
+ * existing api_base.api instance. The getter is evaluated for each operation so
+ * a TradeGrind reconnect/account-session replacement is picked up automatically.
+ */
+import { api_base } from '@/external/bot-skeleton';
+
+type TDerivSubscription = {
+    subscribe: (
+        onData: (response: any) => void,
+        onError?: (response: any) => void
+    ) => { unsubscribe?: () => void };
+};
+
+type TDerivApi = {
+    send: (request: Record<string, unknown>) => Promise<any>;
+    subscribe: (request: Record<string, unknown>) => TDerivSubscription;
+    activeSymbols?: (mode?: string) => Promise<any>;
+    forget: (id: string) => Promise<any>;
+    forgetAll: (...streams: string[]) => Promise<any>;
+    expectResponse: (...responses: string[]) => Promise<any>;
+    storage?: {
+        contractsFor: (symbol: string) => Promise<any>;
+        send?: (request: Record<string, unknown>) => Promise<any>;
+    };
+};
+
+const getApi = (): TDerivApi => {
+    const api = api_base.api as unknown as TDerivApi | null;
+    if (!api || typeof api.send !== 'function' || typeof api.subscribe !== 'function') {
+        throw new Error('TradeGrind Deriv session is not connected.');
+    }
+    return api;
+};
+
+const subscribe = (request: Record<string, unknown>, callback: (response: any) => void) =>
+    getApi().subscribe(request).subscribe(callback, callback);
+
+/**
+ * Implements the WS surface consumed by @deriv/trader using the already
+ * authenticated TradeGrind DerivAPIBasic instance.
+ */
+export const createOfficialTraderWebSocket = () => {
+    const activeSymbols = (mode: 'brief' | 'full' | 'string' = 'brief') => {
+        const api = getApi();
+        return api.activeSymbols ? api.activeSymbols(mode) : api.send({ active_symbols: mode });
+    };
+
+    const subscribeProposalOpenContract = (contract_id: number | null, callback: (response: any) => void) =>
+        subscribe(
+            { proposal_open_contract: 1, ...(contract_id ? { contract_id } : {}) },
+            callback
+        );
+
+    const ws = {
+        activeSymbols,
+        authorized: {
+            activeSymbols,
+            send: (request: Record<string, unknown>) => getApi().send(request),
+            subscribeProposalOpenContract,
+        },
+        buy: ({ proposal_id, price, passthrough }: { proposal_id: string; price: string | number; passthrough?: unknown }) =>
+            getApi().send({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
+        contractUpdate: (contract_id: number, limit_order: Record<string, unknown>) =>
+            getApi().send({ contract_update: 1, contract_id, limit_order }),
+        contractUpdateHistory: (contract_id?: number) =>
+            getApi().send({ contract_update_history: 1, ...(contract_id ? { contract_id } : {}) }),
+        forget: (id: string) => getApi().forget(id),
+        forgetAll: (...streams: string[]) => getApi().forgetAll(...streams),
+        forgetStream: (id: string) => getApi().forget(id),
+        send: (request: Record<string, unknown>) => getApi().send(request),
+        subscribeProposal: (request: Record<string, unknown>, callback: (response: any) => void) =>
+            subscribe({ proposal: 1, ...request }, callback),
+        subscribeProposalOpenContract,
+        subscribeTicks: (symbol: string, callback: (response: any) => void) =>
+            subscribe({ ticks: symbol }, callback),
+        subscribeTicksHistory: (request: Record<string, unknown>, callback: (response: any) => void) =>
+            subscribe(request, callback),
+        storage: {
+            contractsFor: (symbol: string) => {
+                const storage = getApi().storage;
+                if (!storage?.contractsFor) throw new Error('Deriv contracts service is unavailable.');
+                return storage.contractsFor(symbol);
+            },
+            send: (request: Record<string, unknown>) => {
+                const storage = getApi().storage;
+                return storage?.send ? storage.send(request) : getApi().send(request);
+            },
+        },
+        time: () => getApi().send({ time: 1 }),
+        tradingTimes: (date: string) => getApi().send({ trading_times: date }),
+        wait: (...responses: string[]) => getApi().expectResponse(...responses),
+    };
+
+    return ws;
+};
+
+export type TOfficialTraderWebSocket = ReturnType<typeof createOfficialTraderWebSocket>;
