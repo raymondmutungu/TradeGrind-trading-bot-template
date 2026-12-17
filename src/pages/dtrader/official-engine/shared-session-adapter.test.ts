@@ -75,7 +75,7 @@ describe('official DTrader shared-session adapter', () => {
         expect(() => ws.send({ buy: 'proposal-2', price: 1 })).toThrow(
             'DTrader purchases are currently restricted to an authorized Demo account.'
         );
-        expect(() => ws.authorized.send({ buy: 'proposal-3', price: 1 })).toThrow(
+        return expect(ws.authorized.send({ buy: 'proposal-3', price: 1 })).rejects.toThrow(
             'DTrader purchases are currently restricted to an authorized Demo account.'
         );
         expect(api.send).not.toHaveBeenCalled();
