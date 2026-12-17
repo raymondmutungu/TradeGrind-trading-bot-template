@@ -13,7 +13,7 @@ const officialSassResources = [
     'packages/shared/src/styles/devices.scss',
 ]
     .map(resource => `@import "${path.resolve(__dirname, 'vendor/dtrader-template', resource).replace(/\\\\/g, '/') }";`)
-    .join('\\n');
+    .join('\n');
 
 export default defineConfig({
     plugins: [
@@ -26,7 +26,7 @@ export default defineConfig({
                 additionalData: (content, loaderContext) => {
                     const resourcePath = String(loaderContext.resourcePath || '').replace(/\\\\/g, '/');
                     if (!resourcePath.includes('/vendor/dtrader-template/packages/')) return content;
-                    return `${officialSassResources}\\n${content}`;
+                    return `${officialSassResources}\n${content}`;
                 },
             },
             exclude: /node_modules/,
