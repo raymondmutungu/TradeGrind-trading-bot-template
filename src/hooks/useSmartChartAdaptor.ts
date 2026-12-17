@@ -85,7 +85,7 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
                 const transport = createTransport();
                 const services = createServices();
                 const championAdapter = buildSmartchartsChampionAdapter(transport, services, {
-                    debug: true,
+                    debug: false,
                     subscriptionTimeout: 30000,
                 });
 
