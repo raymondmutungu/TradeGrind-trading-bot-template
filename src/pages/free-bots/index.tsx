@@ -144,7 +144,6 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
             sma: 'sma_statement',
             smaa: 'smaa_statement',
             text_join: 'text_join',
-            trade: 'trade_definition',
             tradeOptions: 'trade_definition_tradeoptions',
         };
 
