@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { observable, runInAction } from 'mobx';
+import { observer } from 'mobx-react-lite';
 import moment from 'moment';
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
 import OfficialClientStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/client-store';
@@ -66,13 +67,15 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
     return cachedPassthrough;
 };
 
-const OfficialDTrader = () => {
+const OfficialDTrader = observer(() => {
     const { client } = useStore();
-    const passthrough = useMemo(() => getPassthrough(client), [client]);
+    const isAuthorized = authorizationState.get() && client.is_logged_in;
+    const passthrough = useMemo(() => (isAuthorized ? getPassthrough(client) : null), [client, isAuthorized]);
 
     // Keep the official trader's clock synchronized from the same TradeGrind
     // API session; never start an additional socket for server time.
     useEffect(() => {
+        if (!passthrough) return;
         const commonStore = passthrough.root_store.common;
         let active = true;
 
@@ -104,6 +107,14 @@ const OfficialDTrader = () => {
         };
     }, [passthrough]);
 
+    if (!passthrough) {
+        return (
+            <div className='tg-official-dtrader tg-official-dtrader__session-message'>
+                Connect your Deriv account using TradeGrind's account controls to open Manual Trader.
+            </div>
+        );
+    }
+
     return (
         <div className='tg-official-dtrader'>
             <MemoryRouter initialEntries={['/']}>
@@ -111,6 +122,6 @@ const OfficialDTrader = () => {
             </MemoryRouter>
         </div>
     );
-};
+});
 
 export default OfficialDTrader;
