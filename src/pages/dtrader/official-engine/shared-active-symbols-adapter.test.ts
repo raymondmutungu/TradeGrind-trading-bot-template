@@ -94,8 +94,8 @@ describe('official DTrader active-symbols adapter', () => {
         const store = createOfficialActiveSymbolsStoreAdapter(api);
 
         await expect(Promise.all([store.setActiveSymbols(), store.setActiveSymbols()])).resolves.toEqual([
-            [undefined, undefined],
-            [undefined, undefined],
+            undefined,
+            undefined,
         ]);
         expect(api.getActiveSymbols).toHaveBeenCalledTimes(1);
         expect(store.active_symbols).toBe(symbols);
