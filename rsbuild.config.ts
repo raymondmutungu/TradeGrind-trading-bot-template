@@ -82,7 +82,8 @@ export default defineConfig({
             Containers: path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Containers'),
             'Stores/useReportsStores$': path.resolve(__dirname, './vendor/dtrader-template/packages/reports/src/Stores/useReportsStores'),
             Utils: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/Utils'),
-            'AppV2/Components/AccountHeader
+            'AppV2/Components/AccountHeader': path.resolve(__dirname, './src/pages/dtrader/official-engine/official-account-header-stub.tsx'),
+            'AppV2/Components/Layout/Sidebar/sidebar': path.resolve(__dirname, './src/pages/dtrader/official-engine/official-sidebar-stub.tsx'),
             'Modules/SmartChart$': path.resolve(
                 __dirname,
                 './src/pages/dtrader/official-engine/official-smartchart-index.ts'
