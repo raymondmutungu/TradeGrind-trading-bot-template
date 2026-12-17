@@ -34,6 +34,25 @@ describe('official DTrader active-symbols adapter', () => {
         expect(store.active_symbols).toBe(symbols);
     });
 
+    it('retries when an old cached promise resolves without populating symbols', async () => {
+        const symbols = [{ symbol: 'R_25' }];
+        const api = {
+            active_symbols: [] as Array<Record<string, unknown>>,
+            has_active_symbols: false,
+            active_symbols_promise: Promise.resolve(undefined),
+            getActiveSymbols: jest.fn(async () => {
+                api.active_symbols = symbols;
+                api.has_active_symbols = true;
+                return symbols;
+            }),
+        };
+        const store = createOfficialActiveSymbolsStoreAdapter(api);
+
+        await expect(store.setActiveSymbols()).resolves.toBeUndefined();
+        expect(api.getActiveSymbols).toHaveBeenCalledTimes(1);
+        expect(store.active_symbols).toBe(symbols);
+    });
+
     it('deduplicates concurrent symbol initialization requests', async () => {
         let resolveSymbols: ((symbols: Array<Record<string, unknown>>) => void) | undefined;
         const api = {
@@ -57,5 +76,28 @@ describe('official DTrader active-symbols adapter', () => {
         resolveSymbols?.(symbols);
 
         await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+    });
+
+    it('shares a retry between concurrent callers after a stale promise', async () => {
+        const symbols = [{ symbol: 'R_10' }];
+        const api = {
+            active_symbols: [] as Array<Record<string, unknown>>,
+            has_active_symbols: false,
+            active_symbols_promise: Promise.resolve(undefined),
+            getActiveSymbols: jest.fn(async () => {
+                await Promise.resolve();
+                api.active_symbols = symbols;
+                api.has_active_symbols = true;
+                return symbols;
+            }),
+        };
+        const store = createOfficialActiveSymbolsStoreAdapter(api);
+
+        await expect(Promise.all([store.setActiveSymbols(), store.setActiveSymbols()])).resolves.toEqual([
+            [undefined, undefined],
+            [undefined, undefined],
+        ]);
+        expect(api.getActiveSymbols).toHaveBeenCalledTimes(1);
+        expect(store.active_symbols).toBe(symbols);
     });
 });
