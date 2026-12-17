@@ -7,7 +7,7 @@
     },
     "scripts": {
         "start": "rsbuild dev -o",
-        "build": "rsbuild build",
+        "build": "npm run prepare:official-dtrader && rsbuild build",
         "watch": "rsbuild build --watch",
         "serve": "http-server dist -p 8443 -a localhost -o",
         "start:webpack": "webpack serve --open --config webpack.config.js",
@@ -20,7 +20,8 @@
         "prepare": "husky install",
         "build:analyze": "BUNDLE_ANALYZE=true rsbuild build",
         "generate:brand-css": "node scripts/generate-brand-css.js",
-        "type-check": "tsc --noEmit"
+        "type-check": "tsc --noEmit",
+        "prepare:official-dtrader": "node scripts/prepare-official-dtrader.js"
     },
     "dependencies": {
         "@deriv-com/quill-ui": "1.18.1",
