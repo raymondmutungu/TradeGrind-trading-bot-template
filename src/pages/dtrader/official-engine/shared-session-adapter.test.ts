@@ -62,6 +62,19 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.subscribe).toHaveBeenCalledWith({ ticks: 'R_100' });
     });
 
+    it('exposes the generic subscribe interface used by official API hooks', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+        const request = { proposal: 1, amount: 1, basis: 'stake' };
+
+        const observable = ws.subscribe(request);
+
+        expect(api.subscribe).toHaveBeenCalledWith(request);
+        expect(observable).toBeDefined();
+        expect(typeof observable.subscribe).toBe('function');
+    });
+
     it('notifies official DTrader stores when the shared session reconnects', () => {
         const ws = createOfficialTraderWebSocket();
         const onReconnect = jest.fn();
