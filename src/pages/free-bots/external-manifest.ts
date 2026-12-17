@@ -22,7 +22,7 @@ const LOAD_TESTED_BOTX_FILES = new Set([
 export const EXTERNAL_GITHUB_BOTS: FreeBot[] = FILES
     .filter(([repository, path]) =>
         !BLOCKED_EXTERNAL_FILES.has(repository + '/' + path) &&
-        !/forex|\bfx\b|usd[_ -]?jpy|eur[_ -]?usd/i.test(path)
+        !/forex|usd[_ -]?jpy|eur[_ -]?usd/i.test(path)
     )
     .map(([repository, path, branch, licenseLabel]) => {
     const encoded = path.split('/').map(encodeURIComponent).join('/');
