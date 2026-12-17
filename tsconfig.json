@@ -127,6 +127,9 @@
             ],
             "AppV2/Components/Layout/Sidebar/sidebar": [
                 "./pages/dtrader/official-engine/official-sidebar-stub.tsx"
+            ],
+            "Modules/SmartChart": [
+                "./pages/dtrader/official-engine/official-smartchart-index.ts"
             ]
         },
         "esModuleInterop": true,
