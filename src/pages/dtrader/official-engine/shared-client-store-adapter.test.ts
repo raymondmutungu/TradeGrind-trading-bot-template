@@ -81,6 +81,16 @@ describe('official DTrader client-store session facade', () => {
         await expect(client.resetVirtualBalance()).rejects.toThrow('TradeGrind manages the Deriv account session');
     });
 
+    it('protects TradeGrind session fields but permits harmless official UI state', () => {
+        const officialStore = { preferred_language: 'EN' };
+        const client = createOfficialClientStoreAdapter(makeTradeGrindClient(), officialStore);
+
+        expect(Reflect.set(client, 'loginid', 'CR000001')).toBe(false);
+        expect(client.loginid).toBe('VRTC123456');
+        expect(Reflect.set(client, 'preferred_language', 'ES')).toBe(true);
+        expect(client.preferred_language).toBe('ES');
+    });
+
     it('does not expose the TradeGrind OAuth token to the official trader', () => {
         const tradegrindClient = {
             ...makeTradeGrindClient(),
