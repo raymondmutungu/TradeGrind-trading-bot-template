@@ -128,7 +128,6 @@ const DTrader = () => {
     useEffect(() => {
         if (!isConnected || !isAuthorized || !client.is_logged_in || !client.loginid) return;
         let cancelled = false;
-        const accountId = client.loginid;
 
         const restorePortfolio = async () => {
             try {
