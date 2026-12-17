@@ -31,7 +31,13 @@ type TDerivApi = {
     };
 };
 
-const getApi = (): TDerivApi => {
+/**
+ * Returns the currently active TradeGrind API object.
+ *
+ * Kept public for the official BinarySocket compatibility boundary. Callers
+ * must never retain this object across reconnects; resolve it for each use.
+ */
+export const getTradeGrindApi = (): TDerivApi => {
     const api = api_base.api as unknown as TDerivApi | null;
     if (!api || typeof api.send !== 'function' || typeof api.subscribe !== 'function') {
         throw new Error('TradeGrind Deriv session is not connected.');
@@ -40,7 +46,7 @@ const getApi = (): TDerivApi => {
 };
 
 const subscribe = (request: Record<string, unknown>, callback: (response: any) => void) =>
-    getApi().subscribe(request).subscribe(callback, callback);
+    getTradeGrindApi().subscribe(request).subscribe(callback, callback);
 
 /**
  * Implements the WS surface consumed by @deriv/trader using the already
@@ -48,7 +54,7 @@ const subscribe = (request: Record<string, unknown>, callback: (response: any) =
  */
 export const createOfficialTraderWebSocket = () => {
     const activeSymbols = (mode: 'brief' | 'full' | 'string' = 'brief') => {
-        const api = getApi();
+        const api = getTradeGrindApi();
         return api.activeSymbols ? api.activeSymbols(mode) : api.send({ active_symbols: mode });
     };
 
@@ -80,29 +86,29 @@ export const createOfficialTraderWebSocket = () => {
         activeSymbols,
         authorized: {
             activeSymbols,
-            send: (request: Record<string, unknown>) => getApi().send(request),
+            send: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
             subscribeProposalOpenContract,
         },
         buy: ({ proposal_id, price, passthrough }: { proposal_id: string; price: string | number; passthrough?: unknown }) =>
-            getApi().send({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
-        sell: (contract_id: number, bid_price: number) => getApi().send({ sell: contract_id, price: bid_price }),
-        cancelContract: (contract_id: number) => getApi().send({ cancel: contract_id }),
-        portfolio: () => getApi().send({ portfolio: 1 }),
+            getTradeGrindApi().send({ buy: proposal_id, price, ...(passthrough ? { passthrough } : {}) }),
+        sell: (contract_id: number, bid_price: number) => getTradeGrindApi().send({ sell: contract_id, price: bid_price }),
+        cancelContract: (contract_id: number) => getTradeGrindApi().send({ cancel: contract_id }),
+        portfolio: () => getTradeGrindApi().send({ portfolio: 1 }),
         setOnReconnect: (callback: () => void) => { reconnectCallbacks.add(callback); ensureConnectionListener(); },
         removeOnReconnect: (callback?: () => void) => { if (callback) reconnectCallbacks.delete(callback); else reconnectCallbacks.clear(); },
         setOnDisconnect: (callback: () => void) => { disconnectCallbacks.add(callback); ensureConnectionListener(); },
         removeOnDisconnect: (callback?: () => void) => { if (callback) disconnectCallbacks.delete(callback); else disconnectCallbacks.clear(); },
-        getTicksHistory: (request: Record<string, unknown>) => getApi().send(request),
+        getTicksHistory: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
         subscribeBalance,
         subscribeTransaction,
         contractUpdate: (contract_id: number, limit_order: Record<string, unknown>) =>
-            getApi().send({ contract_update: 1, contract_id, limit_order }),
+            getTradeGrindApi().send({ contract_update: 1, contract_id, limit_order }),
         contractUpdateHistory: (contract_id?: number) =>
-            getApi().send({ contract_update_history: 1, ...(contract_id ? { contract_id } : {}) }),
-        forget: (id: string) => getApi().forget(id),
-        forgetAll: (...streams: string[]) => getApi().forgetAll(...streams),
-        forgetStream: (id: string) => getApi().forget(id),
-        send: (request: Record<string, unknown>) => getApi().send(request),
+            getTradeGrindApi().send({ contract_update_history: 1, ...(contract_id ? { contract_id } : {}) }),
+        forget: (id: string) => getTradeGrindApi().forget(id),
+        forgetAll: (...streams: string[]) => getTradeGrindApi().forgetAll(...streams),
+        forgetStream: (id: string) => getTradeGrindApi().forget(id),
+        send: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
         subscribeProposal: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe({ proposal: 1, ...request }, callback),
         subscribeProposalOpenContract,
@@ -112,32 +118,32 @@ export const createOfficialTraderWebSocket = () => {
             subscribe(request, callback),
         storage: {
             contractsFor: (symbol: string) => {
-                const storage = getApi().storage;
+                const storage = getTradeGrindApi().storage;
                 if (!storage?.contractsFor) throw new Error('Deriv contracts service is unavailable.');
                 return storage.contractsFor(symbol);
             },
             has: (request: Record<string, unknown>) => {
-                const storage = getApi().storage;
+                const storage = getTradeGrindApi().storage;
                 if (!storage?.has) return Promise.resolve(false);
                 return storage.has(request);
             },
             proposalOpenContract: (request: Record<string, unknown>) => {
-                const storage = getApi().storage;
+                const storage = getTradeGrindApi().storage;
                 if (!storage?.proposalOpenContract) throw new Error('Deriv contract cache is unavailable.');
                 return storage.proposalOpenContract(request);
             },
             send: (request: Record<string, unknown>) => {
-                const storage = getApi().storage;
-                return storage?.send ? storage.send(request) : getApi().send(request);
+                const storage = getTradeGrindApi().storage;
+                return storage?.send ? storage.send(request) : getTradeGrindApi().send(request);
             },
         },
-        time: () => getApi().send({ time: 1 }),
+        time: () => getTradeGrindApi().send({ time: 1 }),
         profitTable: (limit?: number, offset?: number, date_boundaries?: Record<string, unknown>) =>
-            getApi().send({ profit_table: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(date_boundaries || {}) }),
+            getTradeGrindApi().send({ profit_table: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(date_boundaries || {}) }),
         statement: (limit?: number, offset?: number, properties?: Record<string, unknown>) =>
-            getApi().send({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
-        tradingTimes: (date: string) => getApi().send({ trading_times: date }),
-        wait: (...responses: string[]) => getApi().expectResponse(...responses),
+            getTradeGrindApi().send({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
+        tradingTimes: (date: string) => getTradeGrindApi().send({ trading_times: date }),
+        wait: (...responses: string[]) => getTradeGrindApi().expectResponse(...responses),
         dispose: () => {
             connectionStatusSubscription?.unsubscribe();
             connectionStatusSubscription = undefined;
