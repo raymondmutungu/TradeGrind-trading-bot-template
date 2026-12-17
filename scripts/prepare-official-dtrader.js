@@ -8,9 +8,15 @@ const officialPackage = path.join(officialRoot, 'package.json');
 const officialLock = path.join(officialRoot, 'package-lock.json');
 
 if (!existsSync(officialPackage) || !existsSync(officialLock)) {
-    throw new Error(
-        'The official Deriv DTrader source is missing. Initialize the vendor/dtrader-template Git submodule before building.'
-    );
+    console.log('Initializing the pinned official Deriv DTrader Git submodule…');
+    execFileSync('git', ['submodule', 'update', '--init', '--recursive', 'vendor/dtrader-template'], {
+        cwd: root,
+        stdio: 'inherit',
+    });
+}
+
+if (!existsSync(officialPackage) || !existsSync(officialLock)) {
+    throw new Error('The official Deriv DTrader submodule could not be initialized.');
 }
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
