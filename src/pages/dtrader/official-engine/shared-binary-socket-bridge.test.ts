@@ -1,5 +1,6 @@
 import { api_base } from '@/external/bot-skeleton';
 import SharedBinarySocket from './shared-binary-socket-bridge';
+import { setDemoAccountPurchaseGuard } from './shared-session-adapter';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
@@ -24,6 +25,7 @@ const makeApi = () => ({
 describe('official BinarySocket shared-session bridge', () => {
     afterEach(() => {
         api_base.api = null;
+        setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
     });
 
@@ -53,6 +55,16 @@ describe('official BinarySocket shared-session bridge', () => {
         expect(() => SharedBinarySocket.close()).toThrow(error);
         expect(() => SharedBinarySocket.closeAndOpenNewConnection()).toThrow(error);
         expect(() => SharedBinarySocket.handleAccountTypeChange()).toThrow(error);
+    });
+
+    it('blocks the official buy-and-subscribe purchase path outside Demo', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+
+        expect(() => SharedBinarySocket.buyAndSubscribe({ buy: 'proposal-real', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        expect(api.subscribe).not.toHaveBeenCalled();
     });
 
     it('fails closed if the TradeGrind session is absent', () => {
