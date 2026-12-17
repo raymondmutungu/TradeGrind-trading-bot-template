@@ -8,7 +8,7 @@
  * mounted.
  */
 import { api_base } from '@/external/bot-skeleton';
-import { createOfficialTraderWebSocket, getTradeGrindApi } from './shared-session-adapter';
+import { assertDemoPurchaseAllowed, createOfficialTraderWebSocket, getTradeGrindApi } from './shared-session-adapter';
 
 const sharedWs = createOfficialTraderWebSocket();
 
@@ -93,6 +93,7 @@ const SharedBinarySocket = {
     getPublicWSUrl: () => undefined,
     buyAndSubscribe: (request: Record<string, unknown>) =>
         new Promise((resolve, reject) => {
+            assertDemoPurchaseAllowed();
             let subscription: { unsubscribe?: () => void } | undefined;
             subscription = getTradeGrindApi().subscribe(request).subscribe(
                 (response: unknown) => {
