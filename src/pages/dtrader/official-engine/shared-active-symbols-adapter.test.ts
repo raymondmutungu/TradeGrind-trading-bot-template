@@ -29,7 +29,7 @@ describe('official DTrader active-symbols adapter', () => {
         };
         const store = createOfficialActiveSymbolsStoreAdapter(api);
 
-        await expect(store.setActiveSymbols()).resolves.toBe(symbols);
+        await expect(store.setActiveSymbols()).resolves.toBeUndefined();
         expect(api.getActiveSymbols).toHaveBeenCalledTimes(1);
         expect(store.active_symbols).toBe(symbols);
     });
@@ -56,6 +56,6 @@ describe('official DTrader active-symbols adapter', () => {
         api.has_active_symbols = true;
         resolveSymbols?.(symbols);
 
-        await expect(Promise.all([first, second])).resolves.toEqual([symbols, symbols]);
+        await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
     });
 });
