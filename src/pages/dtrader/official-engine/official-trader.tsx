@@ -19,6 +19,7 @@ import { useStore } from '@/hooks/useStore';
 import { api_base } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
+import { createOfficialActiveSymbolsStoreAdapter } from './shared-active-symbols-adapter';
 import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
 import './official-trader.scss';
 
@@ -56,6 +57,7 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
         coreStore.contract_replay = new OfficialContractReplayStore(coreStore);
         coreStore.contract_trade = new OfficialContractTradeStore(coreStore);
         coreStore.chart_barrier_store = new ChartBarrierStore();
+        coreStore.active_symbols = createOfficialActiveSymbolsStoreAdapter(api_base as any);
         coreStore.traders_hub = new OfficialTradersHubStore(coreStore);
 
         cachedPassthrough = {
