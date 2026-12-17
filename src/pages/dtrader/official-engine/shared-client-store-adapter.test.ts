@@ -13,12 +13,13 @@ describe('official DTrader client-store session facade', () => {
             CR987654: {},
             VRTC123456: {
                 is_virtual: 1,
+                token: 'secret-demo-token',
                 email: 'demo@example.test',
                 landing_company_shortcode: 'svg',
                 residence: 'ke',
             },
         },
-        account_list: [{ loginid: 'VRTC123456', is_virtual: 1 }],
+        account_list: [{ loginid: 'VRTC123456', is_virtual: 1, token: 'secret-demo-token' }],
     });
 
     it('maps the active TradeGrind account and balance into the official store shape', () => {
@@ -40,6 +41,8 @@ describe('official DTrader client-store session facade', () => {
             token: '',
         });
         expect(client.officialOnlyValue).toBe('preserved');
+        expect(client.account_list[0]).not.toHaveProperty('token');
+        expect(client.accounts.VRTC123456).not.toHaveProperty('token');
     });
 
     it('reflects a TradeGrind account change without creating another session', () => {
