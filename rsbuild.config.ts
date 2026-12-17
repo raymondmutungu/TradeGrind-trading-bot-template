@@ -43,6 +43,18 @@ export default defineConfig({
             '@/utils': path.resolve(__dirname, './src/utils'),
             '@/constants': path.resolve(__dirname, './src/constants'),
             '@/stores': path.resolve(__dirname, './src/stores'),
+            // Official Deriv DTrader workspace (pinned Git submodule).
+            '@deriv/api': path.resolve(__dirname, './vendor/dtrader-template/packages/api'),
+            '@deriv/components': path.resolve(__dirname, './vendor/dtrader-template/packages/components'),
+            '@deriv/core': path.resolve(__dirname, './vendor/dtrader-template/packages/core'),
+            '@deriv/reports': path.resolve(__dirname, './vendor/dtrader-template/packages/reports'),
+            '@deriv/shared': path.resolve(__dirname, './vendor/dtrader-template/packages/shared'),
+            '@deriv/stores': path.resolve(__dirname, './vendor/dtrader-template/packages/stores'),
+            '@deriv/trader': path.resolve(__dirname, './vendor/dtrader-template/packages/trader'),
+            '@deriv/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/utils'),
+            // Both applications must observe the same MobX state and React runtime.
+            mobx: path.resolve(__dirname, './node_modules/mobx'),
+            'mobx-react-lite': path.resolve(__dirname, './node_modules/mobx-react-lite'),
         },
     },
     output: {
