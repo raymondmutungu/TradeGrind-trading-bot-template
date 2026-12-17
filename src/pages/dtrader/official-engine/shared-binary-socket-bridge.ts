@@ -61,7 +61,7 @@ const SharedBinarySocket = {
     contractUpdate: sharedWs.contractUpdate,
     contractUpdateHistory: sharedWs.contractUpdateHistory,
     forget: sharedWs.forget,
-    forgetAll: (stream: string) => sharedWs.forgetAll(stream),
+    forgetAll: (...streams: string[]) => sharedWs.forgetAll(...streams),
     forgetStream: sharedWs.forgetStream,
     getTicksHistory: sharedWs.getTicksHistory,
     portfolio: sharedWs.portfolio,
