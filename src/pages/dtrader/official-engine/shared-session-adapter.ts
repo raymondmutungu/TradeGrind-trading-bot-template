@@ -138,6 +138,12 @@ export const createOfficialTraderWebSocket = () => {
             getApi().send({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
         tradingTimes: (date: string) => getApi().send({ trading_times: date }),
         wait: (...responses: string[]) => getApi().expectResponse(...responses),
+        dispose: () => {
+            connectionStatusSubscription?.unsubscribe();
+            connectionStatusSubscription = undefined;
+            reconnectCallbacks.clear();
+            disconnectCallbacks.clear();
+        },
     };
 
     return ws;
