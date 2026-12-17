@@ -284,14 +284,15 @@ export const useSmartChartAdaptor = (options: { preserveOtherSubscriptions?: boo
     useEffect(() => {
         return () => {
             // Execute all cleanup functions
-            cleanupFunctionsRef.current.forEach(cleanup => {
+            const pendingCleanups = [...cleanupFunctionsRef.current];
+            cleanupFunctionsRef.current = [];
+            pendingCleanups.forEach(cleanup => {
                 try {
                     cleanup();
                 } catch (err) {
                     logger.error('Error during cleanup:', err);
                 }
             });
-            cleanupFunctionsRef.current = [];
 
             // Only clear global tick subscriptions when this chart owns the whole chart session.
             // Embedded charts must not interrupt other platform widgets using the shared Deriv socket.
