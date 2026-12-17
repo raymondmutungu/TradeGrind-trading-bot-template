@@ -26,6 +26,8 @@ export default defineConfig({
                 additionalData: (content, loaderContext) => {
                     const resourcePath = String(loaderContext.resourcePath || '').replace(/\\\\/g, '/');
                     if (!resourcePath.includes('/vendor/dtrader-template/packages/')) return content;
+                    // Prevent recursively injecting the shared Sass bundle into its own source files.
+                    if (resourcePath.includes('/vendor/dtrader-template/packages/shared/src/styles/')) return content;
                     return `${officialSassResources}\n${content}`;
                 },
             },
