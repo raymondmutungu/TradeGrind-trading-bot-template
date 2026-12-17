@@ -130,6 +130,12 @@
             ],
             "Modules/SmartChart": [
                 "./pages/dtrader/official-engine/official-smartchart-index.ts"
+            ],
+            "@deriv/api-v2": [
+                "../vendor/dtrader-template/packages/api-v2"
+            ],
+            "@deriv/api-v2/*": [
+                "../vendor/dtrader-template/packages/api-v2/*"
             ]
         },
         "esModuleInterop": true,
