@@ -1,4 +1,4 @@
-import { isCryptocurrency } from '@deriv/shared';
+import { isCryptocurrency } from '../../../../vendor/dtrader-template/packages/shared/src/utils/currency/currency';
 
 /**
  * Read-only client-store facade for the official DTrader store contract.
