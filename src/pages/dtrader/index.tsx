@@ -37,10 +37,11 @@ const DTrader = () => {
     const [stake, setStake] = useState('1');
     const [quote, setQuote] = useState<TQuote | null>(null);
     const [contract, setContract] = useState<TOpenContract | null>(null);
+    const [positions, setPositions] = useState<TOpenContract[]>([]);
     const [loadingSymbols, setLoadingSymbols] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
-    const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
+    const [subscriptionIds, setSubscriptionIds] = useState<string[]>([]);
 
     const isConnected = connectionStatus === CONNECTION_STATUS.OPENED && !!api_base.api;
     const needsBarrier = NEEDS_BARRIER.has(contractType);
@@ -100,7 +101,6 @@ const DTrader = () => {
             if (update.status && update.status !== 'open') {
                 setBusy(false);
                 setQuote(null);
-                setSubscriptionId(null);
                 setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
             }
         });
@@ -109,11 +109,9 @@ const DTrader = () => {
 
     useEffect(() => {
         return () => {
-            if (subscriptionId && api_base.api) {
-                void api_base.api.send({ forget: subscriptionId });
-            }
+            if (api_base.api) subscriptionIds.forEach(id => void api_base.api?.send({ forget: id }));
         };
-    }, [subscriptionId]);
+    }, [subscriptionIds]);
 
     const requestQuote = useCallback(async () => {
         if (!isAuthorized || !client.is_logged_in || !api_base.api) {
@@ -164,10 +162,6 @@ const DTrader = () => {
 
     const buyContract = useCallback(async () => {
         if (!quote || !api_base.api || !isAuthorized || !client.is_logged_in) return;
-        if (contract && contract.status === 'open' && !contract.is_sold && !contract.is_expired) {
-            setMessage('Close or wait for the open contract before purchasing another.');
-            return;
-        }
         setBusy(true);
         setMessage('');
         try {
@@ -180,7 +174,9 @@ const DTrader = () => {
                 throw new Error(response?.error?.message || 'Deriv did not confirm the purchase.');
             }
             const contractId = Number(response.buy.contract_id);
-            setContract({ contract_id: contractId, status: 'open', buy_price: Number(response.buy.buy_price) });
+            const newPosition: TOpenContract = { contract_id: contractId, status: 'open', buy_price: Number(response.buy.buy_price), longcode: quote.longcode };
+            setContract(newPosition);
+            setPositions(current => [newPosition, ...current.filter(item => Number(item.contract_id) !== contractId)]);
             setQuote(null);
             setMessage('Purchase confirmed by Deriv. Waiting for live contract updates…');
             const openResponse: any = await doUntilDone(
@@ -189,8 +185,12 @@ const DTrader = () => {
                 api_base
             );
             if (openResponse?.error) throw new Error(openResponse.error.message || 'Could not subscribe to the purchased contract.');
-            if (openResponse?.subscription?.id) setSubscriptionId(String(openResponse.subscription.id));
-            if (openResponse?.proposal_open_contract) setContract(openResponse.proposal_open_contract as TOpenContract);
+            if (openResponse?.subscription?.id) setSubscriptionIds(current => [...current, String(openResponse.subscription.id)]);
+            if (openResponse?.proposal_open_contract) {
+                const opened = openResponse.proposal_open_contract as TOpenContract;
+                setContract(opened);
+                setPositions(current => [opened, ...current.filter(item => Number(item.contract_id) !== contractId)]);
+            }
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Purchase or contract subscription failed. Check your Deriv portfolio before retrying.');
         } finally {
@@ -198,13 +198,13 @@ const DTrader = () => {
         }
     }, [quote, isAuthorized, client.is_logged_in, contract]);
 
-    const sellContract = useCallback(async () => {
-        if (!contract?.contract_id || !api_base.api || !contract.is_valid_to_sell) return;
+    const sellContract = useCallback(async (position: TOpenContract) => {
+        if (!position?.contract_id || !api_base.api || !position.is_valid_to_sell) return;
         setBusy(true);
         setMessage('');
         try {
             const response: any = await doUntilDone(
-                () => api_base.api?.send({ sell: contract.contract_id, price: 0, req_id: ++requestSequence }),
+                () => api_base.api?.send({ sell: position.contract_id, price: 0, req_id: ++requestSequence }),
                 [],
                 api_base
             );
@@ -215,7 +215,7 @@ const DTrader = () => {
         } finally {
             setBusy(false);
         }
-    }, [contract]);
+    }, []);
 
     const resetTicket = () => {
         setQuote(null);
@@ -238,15 +238,20 @@ const DTrader = () => {
             <div className='tg-dtrader__layout'>
                 <aside className='tg-dtrader__positions'>
                     <div className='tg-dtrader__section-title'><span>01</span> Positions</div>
-                    {contract ? (
-                        <div className='tg-dtrader__open'>
-                            <div className='tg-dtrader__position-market'>{symbol || 'Deriv contract'}</div>
-                            <div className='tg-dtrader__quote-row'><span>Contract ID</span><strong>{contract.contract_id}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Status</span><strong className={contract.status === 'won' ? 'is-win' : contract.status === 'lost' ? 'is-loss' : ''}>{contract.status || 'Open'}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Buy price</span><strong>{Number(contract.buy_price || 0).toFixed(2)} {currency}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Current value</span><strong>{Number(contract.bid_price || 0).toFixed(2)} {currency}</strong></div>
-                            {contract.profit !== undefined && <div className='tg-dtrader__quote-row'><span>Profit / loss</span><strong className={Number(contract.profit) >= 0 ? 'is-win' : 'is-loss'}>{Number(contract.profit).toFixed(2)} {currency}</strong></div>}
-                            {contract.is_valid_to_sell && isContractOpen && <button type='button' className='tg-dtrader__secondary tg-dtrader__sell' onClick={sellContract} disabled={busy}>Sell position</button>}
+                    {positions.length ? (
+                        <div className='tg-dtrader__position-list'>
+                            {positions.map(position => {
+                                const isOpen = position.status === 'open' && !position.is_sold && !position.is_expired;
+                                return <article className='tg-dtrader__open' key={position.contract_id}>
+                                    <div className='tg-dtrader__position-market'>{position.underlying || position.symbol || symbol || 'Deriv contract'}</div>
+                                    <div className='tg-dtrader__quote-row'><span>Contract ID</span><strong>{position.contract_id}</strong></div>
+                                    <div className='tg-dtrader__quote-row'><span>Status</span><strong className={position.status === 'won' ? 'is-win' : position.status === 'lost' ? 'is-loss' : ''}>{position.status || 'Open'}</strong></div>
+                                    <div className='tg-dtrader__quote-row'><span>Buy price</span><strong>{Number(position.buy_price || 0).toFixed(2)} {currency}</strong></div>
+                                    <div className='tg-dtrader__quote-row'><span>Current value</span><strong>{Number(position.bid_price || 0).toFixed(2)} {currency}</strong></div>
+                                    {position.profit !== undefined && <div className='tg-dtrader__quote-row'><span>Profit / loss</span><strong className={Number(position.profit) >= 0 ? 'is-win' : 'is-loss'}>{Number(position.profit).toFixed(2)} {currency}</strong></div>}
+                                    {position.is_valid_to_sell && isOpen && <button type='button' className='tg-dtrader__secondary tg-dtrader__sell' onClick={() => sellContract(position)} disabled={busy}>Sell position</button>}
+                                </article>;
+                            })}
                         </div>
                     ) : (
                         <div className='tg-dtrader__empty tg-dtrader__position-empty'>
@@ -255,7 +260,7 @@ const DTrader = () => {
                             <p>Your confirmed manual trades will appear here.</p>
                         </div>
                     )}
-                    <p className='tg-dtrader__hint'>This panel currently tracks the contract opened in this session.</p>
+                    <p className='tg-dtrader__hint'>Open and recently settled manual trades remain listed during this session.</p>
                 </aside>
 
                 <section className='tg-dtrader__chart'>
@@ -296,7 +301,7 @@ const DTrader = () => {
                         </label>
                     </div>
                     <div className='tg-dtrader__balance'><span>Available balance</span><strong>{balance.toFixed(2)} {currency}</strong></div>
-                    <button className='tg-dtrader__primary' type='button' onClick={requestQuote} disabled={busy || loadingSymbols || !isAuthorized || !!(contract && contract.status === 'open' && !contract.is_sold && !contract.is_expired)}>
+                    <button className='tg-dtrader__primary' type='button' onClick={requestQuote} disabled={busy || loadingSymbols || !isAuthorized}>
                         {busy ? 'Please wait…' : 'Get live quote'}
                     </button>
                     {!isAuthorized && <p className='tg-dtrader__hint'>Log in to your Deriv account to request live prices and trade.</p>}
