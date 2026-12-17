@@ -1,5 +1,6 @@
 import { getUrlBase } from '@deriv/shared';
 import '../../../../vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/smartcharts.css';
+// @ts-expect-error The pinned SmartCharts package ships a runtime bundle without TypeScript declarations.
 import {
     setSmartChartsPublicPath,
     SmartChart,
