@@ -136,6 +136,12 @@
             ],
             "@deriv/api-v2/*": [
                 "../vendor/dtrader-template/packages/api-v2/*"
+            ],
+            "_common/components/*": [
+                "../vendor/dtrader-template/packages/trader/src/_common/components/*"
+            ],
+            "_common/utils/*": [
+                "../vendor/dtrader-template/packages/trader/src/_common/utils/*"
             ]
         },
         "esModuleInterop": true,
