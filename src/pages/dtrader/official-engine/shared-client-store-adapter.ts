@@ -63,6 +63,7 @@ type TOfficialClientStoreFacade = {
     is_logging_in: boolean;
     has_logged_out: boolean;
     setIsAuthorize: () => void;
+    setEmail: () => void;
     setBalanceActiveAccount: () => void;
     responseAuthorize: () => void;
     setLoginId: () => void;
@@ -89,7 +90,7 @@ export const createOfficialClientStoreAdapter = <T extends object>(
     isAuthorized: () => boolean = () => tradegrindClient.is_logged_in
 ): T & TOfficialClientStoreFacade => {
     const getCurrentAccount = (): TOfficialAccount | null => {
-        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in) return null;
+        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in || !isAuthorized()) return null;
 
         const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
         const numericBalance = Number(tradegrindClient.balance);
@@ -216,6 +217,7 @@ export const createOfficialClientStoreAdapter = <T extends object>(
         is_logged_out: false,
         has_logged_out: false,
         setIsAuthorize: () => undefined,
+        setEmail: () => undefined,
         setBalanceActiveAccount: () => undefined,
         responseAuthorize: () => undefined,
         setLoginId: () => undefined,
