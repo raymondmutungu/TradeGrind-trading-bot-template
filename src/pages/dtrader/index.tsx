@@ -110,7 +110,7 @@ const DTrader = () => {
                 return next;
             });
             if (update.status && update.status !== 'open') {
-                setQuote(null);
+                // A different contract settling must not discard the user's current quote preview.
                 setMessage(update.status === 'won' ? `Contract ${update.contract_id} settled: Won.` : update.status === 'lost' ? `Contract ${update.contract_id} settled: Lost.` : `Contract ${update.contract_id} settled.`);
             }
         });
