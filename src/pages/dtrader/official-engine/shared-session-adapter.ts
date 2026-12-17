@@ -64,7 +64,19 @@ export const assertDemoPurchaseAllowed = () => {
 };
 
 const sendThroughTradeGrind = (request: Record<string, unknown>) => {
-    if (Object.prototype.hasOwnProperty.call(request, 'buy')) assertDemoPurchaseAllowed();
+    if (Object.prototype.hasOwnProperty.call(request, 'buy') && !isDemoAccountForPurchases()) {
+        // Return a normal Deriv-shaped buy error instead of throwing. The official
+        // TradeStore handles response.error by clearing its loading state; a
+        // rejected promise here would leave the purchase button stuck spinning.
+        return Promise.resolve({
+            echo_req: request,
+            error: {
+                code: 'DemoOnly',
+                message: 'DTrader purchases are currently restricted to an authorized Demo account.',
+            },
+            msg_type: 'buy',
+        });
+    }
     return getTradeGrindApi().send(request);
 };
 
