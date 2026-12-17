@@ -68,6 +68,8 @@ export default defineConfig({
                 './vendor/dtrader-template/packages/trader/src/_common/base/server_time.ts'
             ),
             '_common/utility$': path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/_common/utility.js'),
+            '_common/components': path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/_common/components'),
+            '_common/utils': path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/_common/utils'),
             _common: path.resolve(__dirname, './vendor/dtrader-template/packages/core/src/_common'),
 
             // Package-local aliases used by the official core, trader and reports sources.
@@ -141,7 +143,7 @@ export default defineConfig({
                 to: 'js/dtrader-smartcharts/[name][ext]',
             },
             {
-                from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/chart/assets/**/*',
+                from: '**/*',
                 context: path.resolve(
                     __dirname,
                     'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/chart/assets'
