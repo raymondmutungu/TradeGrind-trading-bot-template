@@ -57,11 +57,11 @@ describe('official BinarySocket shared-session bridge', () => {
         expect(() => SharedBinarySocket.handleAccountTypeChange()).toThrow(error);
     });
 
-    it('blocks the official buy-and-subscribe purchase path outside Demo', () => {
+    it('blocks the official buy-and-subscribe purchase path outside Demo', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
 
-        expect(() => SharedBinarySocket.buyAndSubscribe({ buy: 'proposal-real', price: 1 })).toThrow(
+        await expect(SharedBinarySocket.buyAndSubscribe({ buy: 'proposal-real', price: 1 })).rejects.toThrow(
             'DTrader purchases are currently restricted to an authorized Demo account.'
         );
         expect(api.subscribe).not.toHaveBeenCalled();
