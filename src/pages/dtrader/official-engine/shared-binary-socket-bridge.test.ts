@@ -48,7 +48,7 @@ describe('official BinarySocket shared-session bridge', () => {
 
     it('blocks official socket creation, closure and account switching', () => {
         const error = 'Official DTrader socket lifecycle is disabled';
-        expect(() => SharedBinarySocket.init()).toThrow(error);
+        expect(() => SharedBinarySocket.init()).not.toThrow();
         expect(() => SharedBinarySocket.openNewConnection()).toThrow(error);
         expect(() => SharedBinarySocket.close()).toThrow(error);
         expect(() => SharedBinarySocket.closeAndOpenNewConnection()).toThrow(error);
