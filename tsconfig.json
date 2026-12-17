@@ -75,7 +75,7 @@
                 "../vendor/dtrader-template/packages/utils/*"
             ],
             "_common/*": [
-                "../vendor/dtrader-template/packages/trader/src/_common/*"
+                "../vendor/dtrader-template/packages/core/src/_common/*"
             ],
             "AppV2/*": [
                 "../vendor/dtrader-template/packages/trader/src/AppV2/*"
@@ -84,7 +84,7 @@
                 "../vendor/dtrader-template/packages/trader/src/Assets/*"
             ],
             "Constants/*": [
-                "../vendor/dtrader-template/packages/trader/src/Constants/*"
+                "../vendor/dtrader-template/packages/reports/src/Constants/*"
             ],
             "Modules/*": [
                 "../vendor/dtrader-template/packages/trader/src/Modules/*"
@@ -93,7 +93,7 @@
                 "../vendor/dtrader-template/packages/trader/src/sass/*"
             ],
             "Services/*": [
-                "../vendor/dtrader-template/packages/trader/src/Services/*"
+                "../vendor/dtrader-template/packages/core/src/Services/*"
             ],
             "Stores/*": [
                 "../vendor/dtrader-template/packages/trader/src/Stores/*"
@@ -102,7 +102,28 @@
                 "../vendor/dtrader-template/packages/trader/src/Types"
             ],
             "Utils/*": [
-                "../vendor/dtrader-template/packages/trader/src/Utils/*"
+                "../vendor/dtrader-template/packages/core/src/Utils/*"
+            ],
+            "_common/base/socket_base": [
+                "./pages/dtrader/official-engine/shared-binary-socket-bridge.ts"
+            ],
+            "_common/base/server_time": [
+                "../vendor/dtrader-template/packages/trader/src/_common/base/server_time.ts"
+            ],
+            "_common/utility": [
+                "../vendor/dtrader-template/packages/core/src/_common/utility.js"
+            ],
+            "Constants/ui": [
+                "../vendor/dtrader-template/packages/core/src/Constants/ui"
+            ],
+            "Fonts/*": [
+                "../vendor/dtrader-template/packages/trader/src/public/fonts/*"
+            ],
+            "Images": [
+                "../vendor/dtrader-template/packages/trader/src/public/images"
+            ],
+            "Translations/*": [
+                "../vendor/dtrader-template/packages/trader/src/public/translations/*"
             ]
         },
         "esModuleInterop": true,
