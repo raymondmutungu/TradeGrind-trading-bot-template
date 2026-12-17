@@ -22,6 +22,7 @@ import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
 import { createOfficialActiveSymbolsStoreAdapter } from './shared-active-symbols-adapter';
 import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
+import { resolveTranslationsCdnUrl } from './translations-config';
 import './official-trader.scss';
 
 type TOfficialPassthrough = {
@@ -79,7 +80,7 @@ const OfficialDTrader = observer(() => {
     const passthrough = useMemo(() => getPassthrough(client), [client]);
     const language = client.preferred_language || getInitialLanguage();
     const i18nInstance = useMemo(
-        () => initializeI18n({ cdnUrl: process.env.TRANSLATIONS_CDN_URL || '' }),
+        () => initializeI18n({ cdnUrl: resolveTranslationsCdnUrl(process.env.TRANSLATIONS_CDN_URL) }),
         []
     );
 
