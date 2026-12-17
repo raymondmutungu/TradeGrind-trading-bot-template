@@ -58,6 +58,8 @@ describe('official BinarySocket shared-session bridge', () => {
     it('fails closed if the TradeGrind session is absent', () => {
         api_base.api = null;
 
-        expect(() => SharedBinarySocket.get()).toThrow('TradeGrind Deriv session is not connected.');
+        expect(SharedBinarySocket.get()).toBeNull();
+        expect(SharedBinarySocket.isReady()).toBe(false);
+        expect(SharedBinarySocket.isClose()).toBe(true);
     });
 });
