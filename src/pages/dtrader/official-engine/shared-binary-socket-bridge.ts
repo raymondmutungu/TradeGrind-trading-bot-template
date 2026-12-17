@@ -25,7 +25,7 @@ const getAvailability = () => availability;
 
 const SharedBinarySocket = {
     // BinarySocketBase compatibility used by official core utilities.
-    get: getTradeGrindApi,
+    get: () => api_base.api,
     getSocket,
     isReady: () => getReadyState() === 1,
     isClose: () => getReadyState() === undefined || getReadyState() === 2 || getReadyState() === 3,
