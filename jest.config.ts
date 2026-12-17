@@ -28,7 +28,7 @@ const config: Config = {
     coverageDirectory: 'coverage',
 
     // An array of regexp pattern strings used to skip coverage collection
-    coveragePathIgnorePatterns: ['/node_modules/'],
+    coveragePathIgnorePatterns: ['/node_modules/', '/vendor/dtrader-template/'],
 
     // Indicates which provider should be used to instrument code for coverage
     coverageProvider: 'v8', // faster and avoids babel-plugin-istanbul
@@ -158,6 +158,9 @@ const config: Config = {
 
     // The glob patterns Jest uses to detect test files
     testMatch: ['**/__tests__/**/*.[jt]s?(x)', '**/?(*.)+(spec|test).[tj]s?(x)'],
+    // The official DTrader source is vendored as a submodule; its upstream tests
+    // are not part of TradeGrind's test suite. Keep our integration tests in src/.
+    testPathIgnorePatterns: ['/node_modules/', '/vendor/dtrader-template/'],
 
     // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
     // testPathIgnorePatterns: [
