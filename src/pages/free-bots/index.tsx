@@ -493,10 +493,11 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
                         <div className='free-bots__actions'>
                             <button
                                 className='primary'
+                                title='Loads into Bot Builder only. Review the strategy and press Run there when ready; no trade starts automatically.'
                                 disabled={loadingId !== '' && loadingId !== bot.id}
                                 onClick={() => loadBot(bot)}
                             >
-                                {loadingId === bot.id ? 'Loading original XML…' : 'Load Bot'}
+                                {loadingId === bot.id ? 'Loading original XML…' : 'Load & Run'}
                             </button>
                             <a href={bot.sourceUrl} target='_blank' rel='noreferrer'>Original GitHub file</a>
                         </div>
