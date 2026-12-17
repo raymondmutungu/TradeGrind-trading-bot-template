@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { api_base } from '@/external/bot-skeleton';
 import { doUntilDone } from '@/external/bot-skeleton/services/tradeEngine/utils/helpers';
@@ -41,7 +41,7 @@ const DTrader = () => {
     const [loadingSymbols, setLoadingSymbols] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
-    const [subscriptionIds, setSubscriptionIds] = useState<string[]>([]);
+    const subscriptionIdsRef = useRef<string[]>([]);
 
     const isConnected = connectionStatus === CONNECTION_STATUS.OPENED && !!api_base.api;
     const needsBarrier = NEEDS_BARRIER.has(contractType);
@@ -91,27 +91,34 @@ const DTrader = () => {
     }, [isConnected]);
 
     useEffect(() => {
-        if (!isConnected || !contract?.contract_id || !(contract.status === 'open' && !contract.is_sold && !contract.is_expired)) return;
+        if (!isConnected) return;
         const listener = api_base.api?.onMessage().subscribe((response: any) => {
             const data = response?.data;
             if (data?.msg_type !== 'proposal_open_contract') return;
             const update = data.proposal_open_contract as TOpenContract;
-            if (Number(update?.contract_id) !== Number(contract.contract_id)) return;
-            setContract(update);
+            if (!update?.contract_id) return;
+            setPositions(current => {
+                const index = current.findIndex(item => Number(item.contract_id) === Number(update.contract_id));
+                if (index < 0) return current;
+                const next = [...current];
+                next[index] = update;
+                return next;
+            });
+            setContract(current => Number(current?.contract_id) === Number(update.contract_id) ? update : current);
             if (update.status && update.status !== 'open') {
-                setBusy(false);
                 setQuote(null);
-                setMessage(update.status === 'won' ? 'Contract settled: Won.' : update.status === 'lost' ? 'Contract settled: Lost.' : 'Contract settled.');
+                setMessage(update.status === 'won' ? `Contract ${update.contract_id} settled: Won.` : update.status === 'lost' ? `Contract ${update.contract_id} settled: Lost.` : `Contract ${update.contract_id} settled.`);
             }
         });
         return () => listener?.unsubscribe?.();
-    }, [isConnected, contract?.contract_id, contract?.status, contract?.is_sold, contract?.is_expired]);
+    }, [isConnected]);
 
     useEffect(() => {
         return () => {
-            if (api_base.api) subscriptionIds.forEach(id => void api_base.api?.send({ forget: id }));
+            if (api_base.api) subscriptionIdsRef.current.forEach(id => void api_base.api?.send({ forget: id }));
+            subscriptionIdsRef.current = [];
         };
-    }, [subscriptionIds]);
+    }, []);
 
     const requestQuote = useCallback(async () => {
         if (!isAuthorized || !client.is_logged_in || !api_base.api) {
@@ -185,7 +192,7 @@ const DTrader = () => {
                 api_base
             );
             if (openResponse?.error) throw new Error(openResponse.error.message || 'Could not subscribe to the purchased contract.');
-            if (openResponse?.subscription?.id) setSubscriptionIds(current => [...current, String(openResponse.subscription.id)]);
+            if (openResponse?.subscription?.id) subscriptionIdsRef.current.push(String(openResponse.subscription.id));
             if (openResponse?.proposal_open_contract) {
                 const opened = openResponse.proposal_open_contract as TOpenContract;
                 setContract(opened);
@@ -196,7 +203,7 @@ const DTrader = () => {
         } finally {
             setBusy(false);
         }
-    }, [quote, isAuthorized, client.is_logged_in, contract]);
+    }, [quote, isAuthorized, client.is_logged_in]);
 
     const sellContract = useCallback(async (position: TOpenContract) => {
         if (!position?.contract_id || !api_base.api || !position.is_valid_to_sell) return;
