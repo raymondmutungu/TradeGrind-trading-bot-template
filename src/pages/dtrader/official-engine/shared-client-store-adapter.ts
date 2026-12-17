@@ -73,10 +73,11 @@ const SESSION_OWNERSHIP_ERROR =
 
 export const createOfficialClientStoreAdapter = <T extends object>(
     tradegrindClient: TTradeGrindClient,
-    officialClientStore: T
+    officialClientStore: T,
+    isAuthorized: () => boolean = () => tradegrindClient.is_logged_in
 ): T & TOfficialClientStoreFacade => {
     const getCurrentAccount = (): TOfficialAccount | null => {
-        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in) return null;
+        if (!tradegrindClient.loginid || !tradegrindClient.is_logged_in || !isAuthorized()) return null;
 
         const account = tradegrindClient.accounts?.[tradegrindClient.loginid] ?? {};
         const numericBalance = Number(tradegrindClient.balance);
@@ -113,7 +114,7 @@ export const createOfficialClientStoreAdapter = <T extends object>(
             return tradegrindClient.is_logged_in;
         },
         get is_authorize() {
-            return tradegrindClient.is_logged_in;
+            return isAuthorized();
         },
         get is_virtual() {
             return tradegrindClient.is_virtual;
