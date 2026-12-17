@@ -1,0 +1,3 @@
+[submodule "vendor/dtrader-template"]
+	path = vendor/dtrader-template
+	url = https://github.com/deriv-com/dtrader-template.git
