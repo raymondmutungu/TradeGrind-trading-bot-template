@@ -142,6 +142,12 @@
             ],
             "_common/utils/*": [
                 "../vendor/dtrader-template/packages/trader/src/_common/utils/*"
+            ],
+            "Components/*": [
+                "../vendor/dtrader-template/packages/reports/src/Components/*"
+            ],
+            "Stores/useReportsStores": [
+                "../vendor/dtrader-template/packages/reports/src/Stores/useReportsStores"
             ]
         },
         "esModuleInterop": true,
