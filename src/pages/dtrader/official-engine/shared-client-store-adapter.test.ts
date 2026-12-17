@@ -61,6 +61,15 @@ describe('official DTrader client-store session facade', () => {
         });
     });
 
+    it('does not report an authorized official account while TradeGrind is reconnecting', () => {
+        const tradegrindClient = makeTradeGrindClient();
+        const client = createOfficialClientStoreAdapter(tradegrindClient, {}, () => false);
+
+        expect(client.is_logged_in).toBe(true);
+        expect(client.is_authorize).toBe(false);
+        expect(client.current_account).toBeNull();
+    });
+
     it('blocks official account switching, logout and virtual top-up', async () => {
         const client = createOfficialClientStoreAdapter(makeTradeGrindClient(), {});
 
