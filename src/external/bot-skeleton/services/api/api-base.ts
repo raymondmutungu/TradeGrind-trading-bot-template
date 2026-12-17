@@ -408,8 +408,9 @@ class APIBase {
         // WebSocket.OPEN is 1 and CONNECTING is 0. Do not send requests while
         // the browser socket is still handshaking: DerivAPIBasic rejects them,
         // and the bot retry helper intentionally does not retry while stopped.
-        if (connection.readyState === 1) return;
-        if (connection.readyState !== 0) {
+        const readyState = Number(connection.readyState);
+        if (readyState === 1) return;
+        if (readyState !== 0) {
             throw new Error('Deriv public WebSocket is not open');
         }
 
@@ -438,8 +439,9 @@ class APIBase {
 
             // Cover the race where the socket opens between the first
             // readyState check and listener registration.
-            if (connection.readyState === 1) handleOpen();
-            else if (connection.readyState > 1) handleClose();
+            const currentReadyState = Number(connection.readyState);
+            if (currentReadyState === 1) handleOpen();
+            else if (currentReadyState > 1) handleClose();
         });
     };
 
