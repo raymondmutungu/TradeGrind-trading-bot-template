@@ -102,5 +102,4 @@ export const BLOCKED_EXTERNAL_FILES = new Set<string>([
     "roman-salvatore/superfree-binary-bot/risefall/Step-stop-loss.xml",
     "roman-salvatore/superfree-binary-bot/digits/rbo completo.xml",
     "roman-salvatore/superfree-binary-bot/digits/binary-bot-yeshua-60.xml",
-    "raymondmutungu/Deriv-Trading-BotX/CHOSEN DOLLAR PRINTER FX📉📉📉📈📈📈.xml",
 ]);
