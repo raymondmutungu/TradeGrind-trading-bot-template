@@ -73,8 +73,10 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
 
 const OfficialDTrader = observer(() => {
     const { client } = useStore();
-    const isAuthorized = authorizationState.get() && client.is_logged_in;
-    const passthrough = useMemo(() => (isAuthorized ? getPassthrough(client) : null), [client, isAuthorized]);
+    // Mount the official trader independently of TradeGrind account authorization.
+    // Public market data uses the existing unauthenticated API connection; the
+    // shared-session adapter still blocks every purchase unless Demo is authorized.
+    const passthrough = useMemo(() => getPassthrough(client), [client]);
     const language = client.preferred_language || getInitialLanguage();
     const i18nInstance = useMemo(
         () => initializeI18n({ cdnUrl: process.env.TRANSLATIONS_CDN_URL || '' }),
@@ -124,14 +126,6 @@ const OfficialDTrader = observer(() => {
             clearInterval(interval);
         };
     }, [passthrough]);
-
-    if (!passthrough) {
-        return (
-            <div className='tg-official-dtrader tg-official-dtrader__session-message'>
-                Connect your Deriv account using TradeGrind's account controls to open Manual Trader.
-            </div>
-        );
-    }
 
     return (
         <div className='tg-official-dtrader'>
