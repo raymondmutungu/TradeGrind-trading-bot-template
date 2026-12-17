@@ -12,7 +12,7 @@ import { useDevice } from '@deriv-com/ui';
 import ToolbarWidgets from './toolbar-widgets';
 import '@deriv-com/smartcharts-champion/dist/smartcharts.css';
 
-const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) => {
+const Chart = observer(({ show_digits_stats, preserveOtherSubscriptions = false }: { show_digits_stats: boolean; preserveOtherSubscriptions?: boolean }) => {
     const barriers: [] = [];
     const { common, ui } = useStore();
     const { chart_store, run_panel, dashboard } = useStore();
@@ -31,7 +31,7 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
     } = chart_store;
 
     // Use the custom hook for SmartChart Adaptor
-    const { chartData, getQuotes, subscribeQuotes, unsubscribeQuotes } = useSmartChartAdaptor();
+    const { chartData, getQuotes, subscribeQuotes, unsubscribeQuotes } = useSmartChartAdaptor({ preserveOtherSubscriptions });
 
     const { isDesktop, isMobile } = useDevice();
     const { is_drawer_open } = run_panel;
@@ -62,7 +62,7 @@ const Chart = observer(({ show_digits_stats }: { show_digits_stats: boolean }) =
         setIsSafari(isSafariBrowser());
 
         return () => {
-            chart_api.api.forgetAll('ticks');
+            if (!preserveOtherSubscriptions) chart_api.api?.forgetAll('ticks');
         };
     }, []);
 
