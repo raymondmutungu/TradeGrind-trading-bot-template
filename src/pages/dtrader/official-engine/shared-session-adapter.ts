@@ -87,7 +87,7 @@ export const createOfficialTraderWebSocket = () => {
         activeSymbols,
         authorized: {
             activeSymbols,
-            send: (request: Record<string, unknown>) => getTradeGrindApi().send(request),
+            send: async (request: Record<string, unknown>) => getTradeGrindApi().send(request),
             subscribeProposalOpenContract,
         },
         buy: ({ proposal_id, price, passthrough }: { proposal_id: string; price: string | number; passthrough?: unknown }) =>
