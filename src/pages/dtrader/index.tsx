@@ -43,6 +43,7 @@ const DTrader = () => {
     const subscriptionIdsRef = useRef<string[]>([]);
 
     const isConnected = connectionStatus === CONNECTION_STATUS.OPENED && !!api_base.api;
+    const isDemoAccount = /^VRTC/i.test(client.loginid || '');
     const needsBarrier = NEEDS_BARRIER.has(contractType);
     const currency = client.currency || 'USD';
     const balance = Number(client.balance || 0);
@@ -203,6 +204,10 @@ const DTrader = () => {
             setMessage('Connect and authorize your Deriv account before requesting a quote.');
             return;
         }
+        if (!isDemoAccount) {
+            setMessage('New DTrader purchases are currently restricted to Demo accounts. Real-account trading will require a separate explicit enable-and-confirm step.');
+            return;
+        }
         const amount = Number(stake);
         if (!Number.isFinite(amount) || amount <= 0 || amount > balance) {
             setMessage(`Enter a valid stake greater than zero and no more than your available balance (${balance.toFixed(2)} ${currency}).`);
@@ -243,10 +248,10 @@ const DTrader = () => {
         } finally {
             setBusy(false);
         }
-    }, [isAuthorized, client.is_logged_in, stake, balance, currency, symbol, needsBarrier, barrier, contractType, duration]);
+    }, [isAuthorized, client.is_logged_in, isDemoAccount, stake, balance, currency, symbol, needsBarrier, barrier, contractType, duration]);
 
     const buyContract = useCallback(async () => {
-        if (!quote || !api_base.api || !isAuthorized || !client.is_logged_in) return;
+        if (!quote || !api_base.api || !isAuthorized || !client.is_logged_in || !isDemoAccount) return;
         setBusy(true);
         setMessage('');
         try {
@@ -279,7 +284,7 @@ const DTrader = () => {
         } finally {
             setBusy(false);
         }
-    }, [quote, isAuthorized, client.is_logged_in]);
+    }, [quote, isAuthorized, client.is_logged_in, isDemoAccount]);
 
     const sellContract = useCallback(async (position: TOpenContract) => {
         if (!position?.contract_id || !api_base.api || !position.is_valid_to_sell) return;
@@ -384,10 +389,11 @@ const DTrader = () => {
                         </label>
                     </div>
                     <div className='tg-dtrader__balance'><span>Available balance</span><strong>{balance.toFixed(2)} {currency}</strong></div>
-                    <button className='tg-dtrader__primary' type='button' onClick={requestQuote} disabled={busy || loadingSymbols || !isAuthorized}>
+                    <button className='tg-dtrader__primary' type='button' onClick={requestQuote} disabled={busy || loadingSymbols || !isAuthorized || !isDemoAccount}>
                         {busy ? 'Please wait…' : 'Get live quote'}
                     </button>
                     {!isAuthorized && <p className='tg-dtrader__hint'>Log in to your Deriv account to request live prices and trade.</p>}
+                    {isAuthorized && !isDemoAccount && <p className='tg-dtrader__hint'>Demo account required for new purchases. Real-account trading stays locked until a separate explicit enable-and-confirm step is implemented.</p>}
                     <div className='tg-dtrader__preview'>
                         <div className='tg-dtrader__section-title'>Trade preview</div>
                         {quote ? (
