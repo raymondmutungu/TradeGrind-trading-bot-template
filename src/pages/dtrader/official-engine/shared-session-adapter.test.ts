@@ -1,5 +1,5 @@
 import { api_base } from '@/external/bot-skeleton';
-import { createOfficialTraderWebSocket } from './shared-session-adapter';
+import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
 import { CONNECTION_STATUS, connectionStatus$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 jest.mock('@/external/bot-skeleton', () => ({
@@ -24,6 +24,7 @@ const makeApi = () => ({
 describe('official DTrader shared-session adapter', () => {
     afterEach(() => {
         api_base.api = null;
+        setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
     });
 
@@ -32,9 +33,52 @@ describe('official DTrader shared-session adapter', () => {
         api_base.api = api as unknown as typeof api_base.api;
 
         const ws = createOfficialTraderWebSocket();
+        setDemoAccountPurchaseGuard(() => true);
         await ws.buy({ proposal_id: 'proposal-1', price: 1 });
 
         expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
+    });
+
+    it('blocks new purchases unless the active TradeGrind account is Demo', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        expect(() => ws.buy({ proposal_id: 'proposal-real', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        expect(api.send).not.toHaveBeenCalled();
+    });
+
+    it('allows purchases when the live TradeGrind account guard confirms Demo', async () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+        let isDemo = false;
+        setDemoAccountPurchaseGuard(() => isDemo);
+
+        expect(() => ws.buy({ proposal_id: 'proposal-1', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        isDemo = true;
+        await ws.buy({ proposal_id: 'proposal-1', price: 1 });
+
+        expect(api.send).toHaveBeenCalledTimes(1);
+        expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
+    });
+
+    it('also guards raw buy requests sent through the shared API facade', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        expect(() => ws.send({ buy: 'proposal-2', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        expect(() => ws.authorized.send({ buy: 'proposal-3', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        expect(api.send).not.toHaveBeenCalled();
     });
 
     it('uses the current API instance after TradeGrind replaces it on reconnect', async () => {
