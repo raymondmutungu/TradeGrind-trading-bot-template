@@ -148,6 +148,9 @@
             ],
             "Stores/useReportsStores": [
                 "../vendor/dtrader-template/packages/reports/src/Stores/useReportsStores"
+            ],
+            "Containers/*": [
+                "../vendor/dtrader-template/packages/reports/src/Containers/*"
             ]
         },
         "esModuleInterop": true,
