@@ -64,7 +64,7 @@ const Chart = observer(({ show_digits_stats, preserveOtherSubscriptions = false 
         return () => {
             if (!preserveOtherSubscriptions) chart_api.api?.forgetAll('ticks');
         };
-    }, []);
+    }, [preserveOtherSubscriptions]);
 
     useEffect(() => {
         if (!symbol) updateSymbol();
