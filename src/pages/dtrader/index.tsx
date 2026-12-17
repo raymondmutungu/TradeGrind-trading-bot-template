@@ -260,7 +260,7 @@ const DTrader = () => {
 
                 <section className='tg-dtrader__chart'>
                     <div className='tg-dtrader__section-title'><span>02</span> Live market chart</div>
-                    {isConnected ? <Chart show_digits_stats={false} /> : (
+                    {isConnected ? <Chart show_digits_stats={false} preserveOtherSubscriptions /> : (
                         <div className='tg-dtrader__empty'><strong>Waiting for Deriv connection</strong><p>The live chart will appear when the platform connection is ready.</p></div>
                     )}
                 </section>
