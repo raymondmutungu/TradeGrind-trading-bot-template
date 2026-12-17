@@ -81,6 +81,23 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.send).not.toHaveBeenCalled();
     });
 
+    it('guards purchase-shaped requests routed through storage.send', async () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        expect(() => ws.storage.send?.({ buy: 'proposal-real', price: 1 })).toThrow(
+            'DTrader purchases are currently restricted to an authorized Demo account.'
+        );
+        expect(api.send).not.toHaveBeenCalled();
+        expect(api.storage.send).not.toHaveBeenCalled();
+
+        setDemoAccountPurchaseGuard(() => true);
+        await ws.storage.send?.({ buy: 'proposal-demo', price: 1 });
+        expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-demo', price: 1 });
+        expect(api.storage.send).not.toHaveBeenCalled();
+    });
+
     it('uses the current API instance after TradeGrind replaces it on reconnect', async () => {
         const firstApi = makeApi();
         const reconnectedApi = makeApi();
