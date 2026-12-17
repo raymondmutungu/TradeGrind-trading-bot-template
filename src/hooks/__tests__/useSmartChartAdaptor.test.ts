@@ -97,7 +97,7 @@ describe('useSmartChartAdaptor', () => {
                 mockTransport,
                 mockServices,
                 expect.objectContaining({
-                    debug: true,
+                    debug: false,
                     subscriptionTimeout: 30000,
                 })
             );
@@ -447,6 +447,23 @@ describe('useSmartChartAdaptor', () => {
 
             expect(mockAdapter.transport.unsubscribeAll).toHaveBeenCalledWith('ticks');
         });
+
+        it('should not unsubscribe shared tick streams for an embedded chart', async () => {
+            mockAdapter.getChartData.mockResolvedValue({
+                activeSymbols: [],
+                tradingTimes: {},
+            });
+
+            const { result } = renderHook(() => useSmartChartAdaptor({ preserveOtherSubscriptions: true }));
+
+            await waitFor(() => {
+                expect(result.current.adapterInitialized).toBe(true);
+            });
+
+            result.current.unsubscribeQuotes({});
+
+            expect(mockAdapter.transport.unsubscribeAll).not.toHaveBeenCalled();
+        });
     });
 
     describe('Cleanup', () => {
@@ -502,6 +519,23 @@ describe('useSmartChartAdaptor', () => {
             // Let's just verify the global cleanup methods were called
             expect(chart_api.api?.forgetAll).toHaveBeenCalledWith('ticks');
             expect(mockAdapter.transport.unsubscribeAll).toHaveBeenCalledWith('ticks');
+        });
+
+        it('should preserve shared tick streams when an embedded chart unmounts', async () => {
+            mockAdapter.getChartData.mockResolvedValue({
+                activeSymbols: [],
+                tradingTimes: {},
+            });
+
+            const { unmount } = renderHook(() => useSmartChartAdaptor({ preserveOtherSubscriptions: true }));
+            await waitFor(() => {
+                expect(mockBuildAdapter).toHaveBeenCalled();
+            });
+
+            unmount();
+
+            expect(chart_api.api?.forgetAll).not.toHaveBeenCalled();
+            expect(mockAdapter.transport.unsubscribeAll).not.toHaveBeenCalled();
         });
 
         it('should handle cleanup errors gracefully', async () => {

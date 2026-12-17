@@ -1,0 +1,29 @@
+name: Validate DTrader changes
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [feature/dtrader-workspace-completion]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run automated tests
+        run: npm test -- --runInBand --passWithNoTests
+      - name: Production build
+        run: npm run build

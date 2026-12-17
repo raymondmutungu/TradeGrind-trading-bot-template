@@ -45,7 +45,8 @@ interface UseSmartChartAdaptorReturn {
  * Handles adapter initialization, data fetching, and subscription management
  * with proper memoization and memory leak prevention
  */
-export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
+export const useSmartChartAdaptor = (options: { preserveOtherSubscriptions?: boolean } = {}): UseSmartChartAdaptorReturn => {
+    const preserveOtherSubscriptions = options.preserveOtherSubscriptions ?? false;
     // State management
     const [adapter, setAdapter] = useState<SmartchartsChampionAdapter | null>(null);
     const [adapterInitialized, setAdapterInitialized] = useState(false);
@@ -85,7 +86,7 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
                 const transport = createTransport();
                 const services = createServices();
                 const championAdapter = buildSmartchartsChampionAdapter(transport, services, {
-                    debug: true,
+                    debug: false,
                     subscriptionTimeout: 30000,
                 });
 
@@ -270,37 +271,43 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
                         symbol: request.symbol,
                         granularity: isValidGranularity(request.granularity) ? request.granularity : 0,
                     });
-                } else {
-                    // Fallback: unsubscribe all via transport
+                } else if (!preserveOtherSubscriptions) {
+                    // Only standalone charts may clear every tick subscription.
+                    // An embedded DTrader chart shares the platform transport with DBot
+                    // and other widgets, so an unscoped unsubscribe would disrupt them.
                     adapter.transport.unsubscribeAll('ticks');
                 }
             }
         },
-        [adapter]
+        [adapter, preserveOtherSubscriptions]
     );
 
     // Cleanup effect - runs on unmount
     useEffect(() => {
         return () => {
             // Execute all cleanup functions
-            cleanupFunctionsRef.current.forEach(cleanup => {
+            const pendingCleanups = [...cleanupFunctionsRef.current];
+            cleanupFunctionsRef.current = [];
+            pendingCleanups.forEach(cleanup => {
                 try {
                     cleanup();
                 } catch (err) {
                     logger.error('Error during cleanup:', err);
                 }
             });
-            cleanupFunctionsRef.current = [];
 
-            // Unsubscribe from all ticks
-            try {
-                chart_api.api?.forgetAll('ticks');
-            } catch (err) {
-                logger.error('Error forgetting ticks:', err);
+            // Only clear global tick subscriptions when this chart owns the whole chart session.
+            // Embedded charts must not interrupt other platform widgets using the shared Deriv socket.
+            if (!preserveOtherSubscriptions) {
+                try {
+                    chart_api.api?.forgetAll('ticks');
+                } catch (err) {
+                    logger.error('Error forgetting ticks:', err);
+                }
             }
 
-            // Clean up adapter subscriptions
-            if (adapter?.transport) {
+            // Clean up adapter subscriptions only when global cleanup is allowed.
+            if (!preserveOtherSubscriptions && adapter?.transport) {
                 try {
                     adapter.transport.unsubscribeAll('ticks');
                 } catch (err) {
@@ -314,7 +321,7 @@ export const useSmartChartAdaptor = (): UseSmartChartAdaptorReturn => {
                 retryTimeoutRef.current = null;
             }
         };
-    }, [adapter]);
+    }, [adapter, preserveOtherSubscriptions]);
 
     // Return object without useMemo wrapper (callbacks are already memoized)
     return {
