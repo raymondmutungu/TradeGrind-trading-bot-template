@@ -70,7 +70,7 @@ describe('official DTrader client-store session facade', () => {
 
         expect(client.is_logged_in).toBe(true);
         expect(client.is_authorize).toBe(false);
-        expect(client.current_account?.loginid).toBe('VRTC123456');
+        expect(client.current_account).toBeNull();
     });
 
     it('blocks official account switching, logout and virtual top-up', async () => {
