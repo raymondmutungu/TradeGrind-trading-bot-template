@@ -1,0 +1,70 @@
+import { api_base } from '@/external/bot-skeleton';
+import { createOfficialTraderWebSocket } from './shared-session-adapter';
+
+jest.mock('@/external/bot-skeleton', () => ({
+    api_base: { api: null },
+}));
+
+const makeApi = () => ({
+    send: jest.fn().mockResolvedValue({ ok: true }),
+    subscribe: jest.fn().mockReturnValue({
+        subscribe: jest.fn().mockReturnValue({ unsubscribe: jest.fn() }),
+    }),
+    activeSymbols: jest.fn().mockResolvedValue({ active_symbols: [] }),
+    forget: jest.fn().mockResolvedValue({}),
+    forgetAll: jest.fn().mockResolvedValue({}),
+    expectResponse: jest.fn().mockResolvedValue({}),
+    storage: {
+        contractsFor: jest.fn().mockResolvedValue({ contracts_for: [] }),
+        send: jest.fn().mockResolvedValue({ ok: true }),
+    },
+});
+
+describe('official DTrader shared-session adapter', () => {
+    afterEach(() => {
+        api_base.api = null;
+        jest.clearAllMocks();
+    });
+
+    it('routes trading requests through the existing TradeGrind API instance', async () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+
+        const ws = createOfficialTraderWebSocket();
+        await ws.buy({ proposal_id: 'proposal-1', price: 1 });
+
+        expect(api.send).toHaveBeenCalledWith({ buy: 'proposal-1', price: 1 });
+    });
+
+    it('uses the current API instance after TradeGrind replaces it on reconnect', async () => {
+        const firstApi = makeApi();
+        const reconnectedApi = makeApi();
+        api_base.api = firstApi as unknown as typeof api_base.api;
+
+        const ws = createOfficialTraderWebSocket();
+        api_base.api = reconnectedApi as unknown as typeof api_base.api;
+
+        await ws.send({ balance: 1 });
+
+        expect(firstApi.send).not.toHaveBeenCalled();
+        expect(reconnectedApi.send).toHaveBeenCalledWith({ balance: 1 });
+    });
+
+    it('creates subscriptions on the shared API instance', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        const callback = jest.fn();
+
+        const ws = createOfficialTraderWebSocket();
+        ws.subscribeTicks('R_100', callback);
+
+        expect(api.subscribe).toHaveBeenCalledWith({ ticks: 'R_100' });
+    });
+
+    it('fails closed when no TradeGrind session is connected', async () => {
+        api_base.api = null;
+        const ws = createOfficialTraderWebSocket();
+
+        await expect(ws.send({ balance: 1 })).rejects.toThrow('TradeGrind Deriv session is not connected.');
+    });
+});
