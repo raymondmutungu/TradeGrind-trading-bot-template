@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import moment from 'moment';
+import { getInitialLanguage, initializeI18n, TranslationProvider } from '@deriv-com/translations';
 // @ts-expect-error The pinned official DTrader workspace ships React Router v5 runtime without bundled declarations.
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
 import OfficialClientStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/client-store';
@@ -74,6 +75,11 @@ const OfficialDTrader = observer(() => {
     const { client } = useStore();
     const isAuthorized = authorizationState.get() && client.is_logged_in;
     const passthrough = useMemo(() => (isAuthorized ? getPassthrough(client) : null), [client, isAuthorized]);
+    const language = client.preferred_language || getInitialLanguage();
+    const i18nInstance = useMemo(
+        () => initializeI18n({ cdnUrl: process.env.TRANSLATIONS_CDN_URL || '' }),
+        []
+    );
 
     // Enforce Demo-only new purchases using the live TradeGrind account state.
     // The guard reads current values at click time, including after account switches.
@@ -130,7 +136,11 @@ const OfficialDTrader = observer(() => {
     return (
         <div className='tg-official-dtrader'>
             <MemoryRouter initialEntries={['/']}>
-                <OfficialTrader passthrough={passthrough as any} />
+                <TranslationProvider defaultLang={language} i18nInstance={i18nInstance}>
+                    <Suspense fallback={<div className='tg-official-dtrader__loading' />}>
+                        <OfficialTrader passthrough={passthrough as any} />
+                    </Suspense>
+                </TranslationProvider>
             </MemoryRouter>
         </div>
     );

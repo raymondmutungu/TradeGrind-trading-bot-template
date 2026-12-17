@@ -53,6 +53,10 @@ export default defineConfig({
         alias: {
             react: path.resolve('./node_modules/react'),
             'react-dom': path.resolve('./node_modules/react-dom'),
+            // Keep Deriv DTrader on one shared translation runtime.
+            '@deriv-com/translations': path.resolve(__dirname, './node_modules/@deriv-com/translations'),
+            'react-i18next': path.resolve(__dirname, './node_modules/react-i18next'),
+            i18next: path.resolve(__dirname, './node_modules/i18next'),
             '@/external': path.resolve(__dirname, './src/external'),
             '@/components': path.resolve(__dirname, './src/components'),
             '@/hooks': path.resolve(__dirname, './src/hooks'),
