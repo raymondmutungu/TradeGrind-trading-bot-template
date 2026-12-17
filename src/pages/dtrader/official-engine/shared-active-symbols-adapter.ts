@@ -11,33 +11,58 @@ type TTradeGrindActiveSymbols = {
 };
 
 export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSymbols) => {
-    let pending: Promise<Array<Record<string, unknown>> | undefined> | null = null;
+    // Track the complete initialization operation, not just the first API
+    // request. This keeps concurrent DTrader mounts from racing a retry.
+    let pending: Promise<void> | null = null;
 
     return {
         get active_symbols() {
             return api.active_symbols ?? [];
         },
-        setActiveSymbols: async (): Promise<void> => {
-            if (api.has_active_symbols && api.active_symbols?.length) return;
+        setActiveSymbols: (): Promise<void> => {
+            if (api.has_active_symbols && api.active_symbols?.length) return Promise.resolve();
+            if (pending) return pending;
 
-            // TradeGrind may already be fetching symbols during authorization.
-            // Share that exact promise instead of issuing a duplicate request.
-            const request = api.active_symbols_promise ?? api.getActiveSymbols();
-            api.active_symbols_promise = request;
-            if (!pending || pending !== request) pending = request;
+            const initialize = async (): Promise<void> => {
+                // TradeGrind may already be fetching symbols during
+                // authorization. Reuse that request whenever it is current.
+                const request = api.active_symbols_promise ?? api.getActiveSymbols();
+                api.active_symbols_promise = request;
 
-            try {
-                await pending;
-            } catch (error) {
-                // Permit a later retry after a failed request, but do not clear
-                // a newer request that may have replaced this one.
-                if (api.active_symbols_promise === request) {
-                    api.active_symbols_promise = null;
+                try {
+                    await request;
+
+                    // A cached promise can resolve without symbols (for
+                    // example, after a reconnect invalidates the symbol
+                    // cache). Never report initialization as successful
+                    // until the shared store actually contains symbols.
+                    if (!api.active_symbols?.length || !api.has_active_symbols) {
+                        const retry = api.getActiveSymbols();
+                        api.active_symbols_promise = retry;
+                        await retry;
+                    }
+
+                    if (!api.active_symbols?.length) {
+                        throw new Error('Active symbols request completed without returning symbols');
+                    }
+                } catch (error) {
+                    // Permit a later retry, but do not clear a newer request
+                    // installed by another part of the API lifecycle.
+                    if (api.active_symbols_promise === request) {
+                        api.active_symbols_promise = null;
+                    }
+                    throw error;
                 }
-                throw error;
-            } finally {
-                if (pending === request) pending = null;
-            }
+            };
+
+            const operation = initialize();
+            pending = operation;
+            void operation.finally(() => {
+                if (pending === operation) pending = null;
+            }).catch(() => {
+                // The caller receives the original rejection from operation.
+            });
+            return operation;
         },
     };
 };
