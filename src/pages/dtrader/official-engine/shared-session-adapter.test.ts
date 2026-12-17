@@ -1,5 +1,6 @@
 import { api_base } from '@/external/bot-skeleton';
 import { createOfficialTraderWebSocket } from './shared-session-adapter';
+import { CONNECTION_STATUS, connectionStatus$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
@@ -59,6 +60,19 @@ describe('official DTrader shared-session adapter', () => {
         ws.subscribeTicks('R_100', callback);
 
         expect(api.subscribe).toHaveBeenCalledWith({ ticks: 'R_100' });
+    });
+
+    it('notifies official DTrader stores when the shared session reconnects', () => {
+        const ws = createOfficialTraderWebSocket();
+        const onReconnect = jest.fn();
+        connectionStatus$.next(CONNECTION_STATUS.UNKNOWN);
+
+        ws.setOnReconnect(onReconnect);
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+
+        expect(onReconnect).toHaveBeenCalledTimes(1);
     });
 
     it('fails closed when no TradeGrind session is connected', async () => {
