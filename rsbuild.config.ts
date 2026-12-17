@@ -104,6 +104,18 @@ export default defineConfig({
                 from: 'node_modules/@deriv-com/smartcharts-champion/dist/assets/shaders/*',
                 to: 'assets/shaders/[name][ext]',
             },
+            {
+                from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/*.smartcharts.*',
+                to: 'js/dtrader-smartcharts/[name][ext]',
+            },
+            {
+                from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/chart/assets/**/*',
+                context: path.resolve(
+                    __dirname,
+                    'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/chart/assets'
+                ),
+                to: 'assets/[path][name][ext]',
+            },
             { from: path.join(__dirname, 'public') },
         ],
     },
