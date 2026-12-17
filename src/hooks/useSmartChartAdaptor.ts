@@ -271,13 +271,15 @@ export const useSmartChartAdaptor = (options: { preserveOtherSubscriptions?: boo
                         symbol: request.symbol,
                         granularity: isValidGranularity(request.granularity) ? request.granularity : 0,
                     });
-                } else {
-                    // Fallback: unsubscribe all via transport
+                } else if (!preserveOtherSubscriptions) {
+                    // Only standalone charts may clear every tick subscription.
+                    // An embedded DTrader chart shares the platform transport with DBot
+                    // and other widgets, so an unscoped unsubscribe would disrupt them.
                     adapter.transport.unsubscribeAll('ticks');
                 }
             }
         },
-        [adapter]
+        [adapter, preserveOtherSubscriptions]
     );
 
     // Cleanup effect - runs on unmount
