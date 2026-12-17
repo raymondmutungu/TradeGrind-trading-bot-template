@@ -18,7 +18,7 @@ import {
     setIsAuthorizing,
 } from './observables/connection-status-stream';
 import ApiHelpers from './api-helpers';
-import { generateDerivApiInstance, V2GetActiveAccountId } from './appId';
+import { generateDerivApiInstance } from './appId';
 import chart_api from './chart-api';
 
 type CurrentSubscription = {
@@ -187,9 +187,10 @@ class APIBase {
             }
         }
 
-        const hasAccountID = V2GetActiveAccountId();
-
-        if (!this.has_active_symbols && !hasAccountID) {
+        // Public market data must load whenever there is no authorized session.
+        // A stale active_loginid/account_id in browser storage must not prevent
+        // disconnected users from receiving the public active-symbol catalogue.
+        if (!this.has_active_symbols && !this.is_authorized) {
             this.active_symbols_promise = this.getActiveSymbols().then(() => undefined);
         }
 
