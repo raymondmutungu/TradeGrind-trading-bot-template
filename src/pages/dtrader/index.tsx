@@ -5,6 +5,7 @@ import { doUntilDone } from '@/external/bot-skeleton/services/tradeEngine/utils/
 import { useApiBase } from '@/hooks/useApiBase';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { useStore } from '@/hooks/useStore';
+import Chart from '@/pages/chart/chart';
 import './dtrader.scss';
 
 type TSymbol = { symbol?: string; underlying_symbol?: string; display_name?: string; exchange_is_open?: number | boolean; is_trading_suspended?: boolean };
@@ -26,7 +27,7 @@ const NEEDS_BARRIER = new Set(['DIGITMATCH', 'DIGITDIFF', 'DIGITOVER', 'DIGITUND
 let requestSequence = 0;
 
 const DTrader = () => {
-    const { client } = useStore();
+    const { client, chart_store } = useStore();
     const { connectionStatus, isAuthorized } = useApiBase();
     const [symbols, setSymbols] = useState<TSymbol[]>([]);
     const [symbol, setSymbol] = useState('');
@@ -46,6 +47,10 @@ const DTrader = () => {
     const isContractOpen = !!contract && contract.status === 'open' && !contract.is_sold && !contract.is_expired;
     const currency = client.currency || 'USD';
     const balance = Number(client.balance || 0);
+
+    useEffect(() => {
+        if (symbol) chart_store.onSymbolChange(symbol);
+    }, [symbol, chart_store]);
 
     const sortedSymbols = useMemo(
         () => [...symbols].sort((a, b) => (a.display_name || a.symbol || '').localeCompare(b.display_name || b.symbol || '')),
@@ -231,8 +236,37 @@ const DTrader = () => {
             </header>
 
             <div className='tg-dtrader__layout'>
+                <aside className='tg-dtrader__positions'>
+                    <div className='tg-dtrader__section-title'><span>01</span> Positions</div>
+                    {contract ? (
+                        <div className='tg-dtrader__open'>
+                            <div className='tg-dtrader__position-market'>{symbol || 'Deriv contract'}</div>
+                            <div className='tg-dtrader__quote-row'><span>Contract ID</span><strong>{contract.contract_id}</strong></div>
+                            <div className='tg-dtrader__quote-row'><span>Status</span><strong className={contract.status === 'won' ? 'is-win' : contract.status === 'lost' ? 'is-loss' : ''}>{contract.status || 'Open'}</strong></div>
+                            <div className='tg-dtrader__quote-row'><span>Buy price</span><strong>{Number(contract.buy_price || 0).toFixed(2)} {currency}</strong></div>
+                            <div className='tg-dtrader__quote-row'><span>Current value</span><strong>{Number(contract.bid_price || 0).toFixed(2)} {currency}</strong></div>
+                            {contract.profit !== undefined && <div className='tg-dtrader__quote-row'><span>Profit / loss</span><strong className={Number(contract.profit) >= 0 ? 'is-win' : 'is-loss'}>{Number(contract.profit).toFixed(2)} {currency}</strong></div>}
+                            {contract.is_valid_to_sell && isContractOpen && <button type='button' className='tg-dtrader__secondary tg-dtrader__sell' onClick={sellContract} disabled={busy}>Sell position</button>}
+                        </div>
+                    ) : (
+                        <div className='tg-dtrader__empty tg-dtrader__position-empty'>
+                            <div className='tg-dtrader__empty-icon'>↗</div>
+                            <strong>No open position</strong>
+                            <p>Your confirmed manual trades will appear here.</p>
+                        </div>
+                    )}
+                    <p className='tg-dtrader__hint'>This panel currently tracks the contract opened in this session.</p>
+                </aside>
+
+                <section className='tg-dtrader__chart'>
+                    <div className='tg-dtrader__section-title'><span>02</span> Live market chart</div>
+                    {isConnected ? <Chart show_digits_stats={false} /> : (
+                        <div className='tg-dtrader__empty'><strong>Waiting for Deriv connection</strong><p>The live chart will appear when the platform connection is ready.</p></div>
+                    )}
+                </section>
+
                 <div className='tg-dtrader__ticket'>
-                    <div className='tg-dtrader__section-title'><span>01</span> Contract setup</div>
+                    <div className='tg-dtrader__section-title'><span>03</span> Trade ticket</div>
                     <label>Market
                         <select value={symbol} onChange={event => { setSymbol(event.target.value); setQuote(null); }} disabled={loadingSymbols || !sortedSymbols.length}>
                             {sortedSymbols.map(item => {
@@ -258,7 +292,7 @@ const DTrader = () => {
                             </select>
                         </label>
                         <label>Stake ({currency})
-                            <input type='number' step='any' value={stake} onChange={event => { setStake(event.target.value); setQuote(null); }} />
+                            <input type='number' min='0.35' step='any' value={stake} onChange={event => { setStake(event.target.value); setQuote(null); }} />
                         </label>
                     </div>
                     <div className='tg-dtrader__balance'><span>Available balance</span><strong>{balance.toFixed(2)} {currency}</strong></div>
@@ -266,42 +300,24 @@ const DTrader = () => {
                         {busy ? 'Please wait…' : 'Get live quote'}
                     </button>
                     {!isAuthorized && <p className='tg-dtrader__hint'>Log in to your Deriv account to request live prices and trade.</p>}
-                </div>
-
-                <div className='tg-dtrader__details'>
-                    <div className='tg-dtrader__section-title'><span>02</span> Trade preview</div>
-                    {quote ? (
-                        <div className='tg-dtrader__quote'>
-                            <div className='tg-dtrader__quote-row'><span>Contract</span><strong>{CONTRACTS.find(item => item.value === contractType)?.label}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Market</span><strong>{symbol}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Purchase price</span><strong>{Number(quote.ask_price).toFixed(2)} {currency}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Potential payout</span><strong>{Number(quote.payout || 0).toFixed(2)} {currency}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Potential profit</span><strong>{(Number(quote.payout || 0) - Number(quote.ask_price)).toFixed(2)} {currency}</strong></div>
-                            {quote.longcode && <p className='tg-dtrader__longcode'>{quote.longcode}</p>}
-                            <div className='tg-dtrader__actions'>
-                                <button type='button' className='tg-dtrader__primary' onClick={buyContract} disabled={busy}>Confirm &amp; buy</button>
-                                <button type='button' className='tg-dtrader__secondary' onClick={resetTicket} disabled={busy}>Cancel quote</button>
+                    <div className='tg-dtrader__preview'>
+                        <div className='tg-dtrader__section-title'>Trade preview</div>
+                        {quote ? (
+                            <div className='tg-dtrader__quote'>
+                                <div className='tg-dtrader__quote-row'><span>Contract</span><strong>{CONTRACTS.find(item => item.value === contractType)?.label}</strong></div>
+                                <div className='tg-dtrader__quote-row'><span>Market</span><strong>{symbol}</strong></div>
+                                <div className='tg-dtrader__quote-row'><span>Purchase price</span><strong>{Number(quote.ask_price).toFixed(2)} {currency}</strong></div>
+                                <div className='tg-dtrader__quote-row'><span>Potential payout</span><strong>{Number(quote.payout || 0).toFixed(2)} {currency}</strong></div>
+                                <div className='tg-dtrader__quote-row'><span>Potential profit</span><strong>{(Number(quote.payout || 0) - Number(quote.ask_price)).toFixed(2)} {currency}</strong></div>
+                                {quote.longcode && <p className='tg-dtrader__longcode'>{quote.longcode}</p>}
+                                <div className='tg-dtrader__actions'>
+                                    <button type='button' className='tg-dtrader__primary' onClick={buyContract} disabled={busy}>Confirm &amp; buy</button>
+                                    <button type='button' className='tg-dtrader__secondary' onClick={resetTicket} disabled={busy}>Cancel quote</button>
+                                </div>
+                                <p className='tg-dtrader__hint'>No purchase occurs until you press Confirm &amp; buy.</p>
                             </div>
-                            <p className='tg-dtrader__hint'>This quote is indicative and may change. The contract is purchased only when you press Confirm &amp; buy.</p>
-                        </div>
-                    ) : (
-                        <div className='tg-dtrader__empty'>
-                            <div className='tg-dtrader__empty-icon'>↗</div>
-                            <strong>Ready for a live quote</strong>
-                            <p>Choose a market and contract, then request a price from Deriv.</p>
-                        </div>
-                    )}
-                    {contract && (
-                        <div className='tg-dtrader__open'>
-                            <div className='tg-dtrader__section-title'><span>03</span> Current contract</div>
-                            <div className='tg-dtrader__quote-row'><span>Contract ID</span><strong>{contract.contract_id}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Status</span><strong className={contract.status === 'won' ? 'is-win' : contract.status === 'lost' ? 'is-loss' : ''}>{contract.status || 'Open'}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Buy price</span><strong>{Number(contract.buy_price || 0).toFixed(2)} {currency}</strong></div>
-                            <div className='tg-dtrader__quote-row'><span>Current value</span><strong>{Number(contract.bid_price || 0).toFixed(2)} {currency}</strong></div>
-                            {contract.profit !== undefined && <div className='tg-dtrader__quote-row'><span>Profit / loss</span><strong className={Number(contract.profit) >= 0 ? 'is-win' : 'is-loss'}>{Number(contract.profit).toFixed(2)} {currency}</strong></div>}
-                            {contract.is_valid_to_sell && isContractOpen && <button type='button' className='tg-dtrader__secondary tg-dtrader__sell' onClick={sellContract} disabled={busy}>Sell contract</button>}
-                        </div>
-                    )}
+                        ) : <p className='tg-dtrader__hint'>Choose a market and contract, then request a live price. Review it before confirming a purchase.</p>}
+                    </div>
                     {message && <div className='tg-dtrader__message' role='status'>{message}</div>}
                 </div>
             </div>
