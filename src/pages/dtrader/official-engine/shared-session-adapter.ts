@@ -16,7 +16,8 @@ type TDerivSubscription = {
     ) => { unsubscribe?: () => void };
 };
 
-type TDerivApi = {\n    connection?: { readyState: number };
+type TDerivApi = {
+    connection?: { readyState: number };
     send: (request: Record<string, unknown>) => Promise<any>;
     subscribe: (request: Record<string, unknown>) => TDerivSubscription;
     activeSymbols?: (mode?: string) => Promise<any>;
