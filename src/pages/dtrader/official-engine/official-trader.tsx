@@ -2,7 +2,16 @@ import React, { useEffect, useMemo } from 'react';
 import { observable, runInAction } from 'mobx';
 import moment from 'moment';
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
-import OfficialCoreRootStore from '../../../../vendor/dtrader-template/packages/core/src/Stores';
+import OfficialClientStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/client-store';
+import OfficialCommonStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/common-store';
+import OfficialModulesStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/Modules';
+import OfficialUIStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/ui-store';
+import OfficialNotificationStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/notification-store';
+import OfficialPortfolioStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/portfolio-store';
+import OfficialContractReplayStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-replay-store';
+import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
+import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
+import { ChartBarrierStore } from '@deriv/shared';
 import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src';
 import { useStore } from '@/hooks/useStore';
 import { api_base } from '@/external/bot-skeleton';
@@ -30,12 +39,22 @@ let cachedPassthrough: TOfficialPassthrough | null = null;
  */
 const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
     if (!cachedPassthrough || cachedClient !== tradegrindClient) {
-        const coreStore = new OfficialCoreRootStore() as unknown as Record<string, any>;
+        const coreStore: Record<string, any> = {};
+        const officialClientStore = new OfficialClientStore(coreStore);
         coreStore.client = createOfficialClientStoreAdapter(
             tradegrindClient as any,
-            coreStore.client,
+            officialClientStore,
             () => authorizationState.get()
         );
+        coreStore.common = new OfficialCommonStore(coreStore);
+        coreStore.modules = new OfficialModulesStore(coreStore);
+        coreStore.ui = new OfficialUIStore(coreStore);
+        coreStore.notifications = new OfficialNotificationStore(coreStore);
+        coreStore.portfolio = new OfficialPortfolioStore(coreStore);
+        coreStore.contract_replay = new OfficialContractReplayStore(coreStore);
+        coreStore.contract_trade = new OfficialContractTradeStore(coreStore);
+        coreStore.chart_barrier_store = new ChartBarrierStore(coreStore);
+        coreStore.traders_hub = new OfficialTradersHubStore(coreStore);
 
         cachedPassthrough = {
             root_store: coreStore,
