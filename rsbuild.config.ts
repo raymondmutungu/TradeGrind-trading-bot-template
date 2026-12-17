@@ -5,6 +5,16 @@ import { pluginBasicSsl } from './scripts/rsbuild-plugin-basic-ssl';
 
 const path = require('path');
 
+const officialSassResources = [
+    'packages/shared/src/styles/constants/layout.scss',
+    'packages/shared/src/styles/mixins.scss',
+    'packages/shared/src/styles/fonts.scss',
+    'packages/shared/src/styles/inline-icons.scss',
+    'packages/shared/src/styles/devices.scss',
+]
+    .map(resource => `@import "${path.resolve(__dirname, 'vendor/dtrader-template', resource).replace(/\\\\/g, '/') }";`)
+    .join('\\n');
+
 export default defineConfig({
     plugins: [
         pluginSass({
@@ -13,7 +23,11 @@ export default defineConfig({
                 sassOptions: {
                     // includePaths: [path.resolve(__dirname, 'src')],
                 },
-                // additionalData: `@use "${path.resolve(__dirname, 'src/components/shared/styles')}" as *;`,
+                additionalData: (content, loaderContext) => {
+                    const resourcePath = String(loaderContext.resourcePath || '').replace(/\\\\/g, '/');
+                    if (!resourcePath.includes('/vendor/dtrader-template/packages/')) return content;
+                    return `${officialSassResources}\\n${content}`;
+                },
             },
             exclude: /node_modules/,
         }),
