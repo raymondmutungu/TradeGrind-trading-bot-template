@@ -22,11 +22,8 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
 
             // TradeGrind may already be fetching symbols during authorization.
             // Share that exact promise instead of issuing a duplicate request.
-            if (!api.active_symbols_promise) {
-                api.active_symbols_promise = api.getActiveSymbols();
-            }
-
-            const request = api.active_symbols_promise;
+            const request = api.active_symbols_promise ?? api.getActiveSymbols();
+            api.active_symbols_promise = request;
             if (!pending || pending !== request) pending = request;
 
             try {
