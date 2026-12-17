@@ -190,5 +190,5 @@ export const createOfficialClientStoreAdapter = <T extends object>(
             }
             return false;
         },
-    });
+    }) as T & TOfficialClientStoreFacade;
 };
