@@ -15,8 +15,8 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
         get active_symbols() {
             return api.active_symbols ?? [];
         },
-        setActiveSymbols: async () => {
-            if (api.has_active_symbols && api.active_symbols?.length) return api.active_symbols;
+        setActiveSymbols: async (): Promise<void> => {
+            if (api.has_active_symbols && api.active_symbols?.length) return;
 
             if (!pending) {
                 pending = api.getActiveSymbols().finally(() => {
@@ -24,7 +24,7 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
                 });
             }
 
-            return pending;
+            await pending;
         },
     };
 };
