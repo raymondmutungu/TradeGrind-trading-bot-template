@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { observable } from 'mobx';
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
 import OfficialCoreRootStore from '../../../../vendor/dtrader-template/packages/core/src/Stores';
 import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src';
@@ -12,6 +13,9 @@ type TOfficialPassthrough = {
     root_store: Record<string, any>;
     WS: Record<string, any>;
 };
+
+const authorizationState = observable.box(isAuthorized$.getValue());
+isAuthorized$.subscribe(value => authorizationState.set(value));
 
 let cachedClient: object | null = null;
 let cachedPassthrough: TOfficialPassthrough | null = null;
@@ -28,7 +32,7 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
         coreStore.client = createOfficialClientStoreAdapter(
             tradegrindClient as any,
             coreStore.client,
-            () => isAuthorized$.getValue()
+            () => authorizationState.get()
         );
 
         cachedPassthrough = {
