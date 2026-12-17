@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
-import { observable } from 'mobx';
+import React, { useEffect, useMemo } from 'react';
+import { observable, runInAction } from 'mobx';
+import moment from 'moment';
 import { MemoryRouter } from '../../../../vendor/dtrader-template/node_modules/react-router-dom';
 import OfficialCoreRootStore from '../../../../vendor/dtrader-template/packages/core/src/Stores';
 import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src';
 import { useStore } from '@/hooks/useStore';
-import { isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+import { api_base } from '@/external/bot-skeleton';
+import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
 import { createOfficialTraderWebSocket } from './shared-session-adapter';
 import './official-trader.scss';
@@ -48,6 +50,38 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
 const OfficialDTrader = () => {
     const { client } = useStore();
     const passthrough = useMemo(() => getPassthrough(client), [client]);
+
+    // Keep the official trader's clock synchronized from the same TradeGrind
+    // API session; never start an additional socket for server time.
+    useEffect(() => {
+        const commonStore = passthrough.root_store.common;
+        let active = true;
+
+        const syncServerTime = async () => {
+            try {
+                const api = api_base.api;
+                if (!api) return;
+                const response = await api.send({ time: 1 }) as any;
+                if (active && Number.isFinite(Number(response?.time))) {
+                    runInAction(() => commonStore.setServerTime(moment.unix(Number(response.time))));
+                }
+            } catch {
+                // Keep the last known clock value during a transient reconnect.
+            }
+        };
+
+        const statusSubscription = connectionStatus$.subscribe(status => {
+            if (status === CONNECTION_STATUS.OPENED) void syncServerTime();
+        });
+        void syncServerTime();
+        const interval = setInterval(() => void syncServerTime(), 30000);
+
+        return () => {
+            active = false;
+            statusSubscription.unsubscribe();
+            clearInterval(interval);
+        };
+    }, [passthrough]);
 
     return (
         <div className='tg-official-dtrader'>
