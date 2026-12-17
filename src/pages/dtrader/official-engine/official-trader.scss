@@ -3,7 +3,8 @@
     min-width: 0;
     min-height: 620px;
     color: var(--text-general);
-    overflow: hidden;
+    // Keep DTrader menus, chart tooltips and action sheets from being clipped.
+    overflow: visible;
 
     // TradeGrind already owns the application header and navigation.
     // Hide the official shell navigation so DTrader contributes only its
