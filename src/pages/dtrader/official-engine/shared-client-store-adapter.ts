@@ -250,11 +250,11 @@ export const createOfficialClientStoreAdapter = <T extends object>(
             const value = Reflect.get(target, property, target);
             return typeof value === 'function' ? value.bind(target) : value;
         },
-        set(_target, property) {
+        set(target, property, value) {
             if (typeof property === 'string' && property in overrides) {
                 return false;
             }
-            return false;
+            return Reflect.set(target, property, value, target);
         },
     }) as T & TOfficialClientStoreFacade;
 };
