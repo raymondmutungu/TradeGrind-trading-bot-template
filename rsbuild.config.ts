@@ -144,13 +144,10 @@ export default defineConfig({
                 to: 'assets/shaders/[name][ext]',
             },
             {
-                // Copy the full official SmartCharts distribution. Recent 1.x releases
-                // emit async chunks and raster assets directly under dist/ rather than
-                // keeping the legacy dist/chart/assets directory.
-                from: '**/*',
-                context: path.resolve(__dirname, 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist'),
-                to: 'js/dtrader-smartcharts/[path][name][ext]',
-                globOptions: { ignore: ['**/*.LICENSE.txt'] },
+                // Copy the official SmartCharts async chunks and emitted raster/SVG assets.
+                // Current 1.x packages emit these files at the dist root as *.smartcharts.*.
+                from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/*.smartcharts.*',
+                to: 'js/dtrader-smartcharts/[name][ext]',
             },
             { from: path.join(__dirname, 'public') },
         ],
