@@ -94,10 +94,12 @@ const subscribe = (request: Record<string, unknown>, callback: (response: any) =
  * authenticated TradeGrind DerivAPIBasic instance.
  */
 export const createOfficialTraderWebSocket = () => {
-    const activeSymbols = (mode: 'brief' | 'full' | 'string' = 'brief') => {
-        const api = getTradeGrindApi();
-        return api.activeSymbols ? api.activeSymbols(mode) : api.send({ active_symbols: mode });
-    };
+    // DerivAPIBasic exposes the stable request interface through send().
+    // Do not call api.activeSymbols(mode): that convenience method expects a
+    // request object in some SDK builds, while this adapter passes a string.
+    // Sending the documented request shape also matches APIBase.getActiveSymbols.
+    const activeSymbols = (mode: 'brief' | 'full' | 'string' = 'brief') =>
+        getTradeGrindApi().send({ active_symbols: mode });
 
     const subscribeProposalOpenContract = (contract_id: number | null, callback: (response: any) => void) =>
         subscribe(
