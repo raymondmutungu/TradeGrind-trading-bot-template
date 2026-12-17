@@ -1,0 +1,44 @@
+.tg-official-dtrader {
+    width: 100%;
+    min-width: 0;
+    min-height: 620px;
+    color: var(--text-general);
+    // Keep DTrader menus, chart tooltips and action sheets from being clipped.
+    overflow: visible;
+
+    // TradeGrind already owns the application header and navigation.
+    // Hide the official shell navigation so DTrader contributes only its
+    // trading workspace and does not expose a second account/report shell.
+    .sidebar {
+        display: none !important;
+    }
+
+    .app-shell {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: inherit;
+    }
+
+    .app-shell__main-content {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .tg-official-dtrader {
+        min-height: 560px;
+    }
+}
+
+.tg-official-dtrader__session-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+}
