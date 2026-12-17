@@ -123,6 +123,82 @@ const DTrader = () => {
         };
     }, []);
 
+    // Restore open contracts after navigation or a page refresh. Deriv remains the
+    // source of truth; each recovered contract gets its own live subscription.
+    useEffect(() => {
+        if (!isConnected || !isAuthorized || !client.is_logged_in || !client.loginid) return;
+        let cancelled = false;
+        const accountId = client.loginid;
+
+        const restorePortfolio = async () => {
+            try {
+                const response: any = await doUntilDone(
+                    () => api_base.api?.send({ portfolio: 1, req_id: ++requestSequence }),
+                    [],
+                    api_base
+                );
+                if (cancelled || response?.error) return;
+
+                const contracts = Array.isArray(response?.portfolio?.contracts)
+                    ? response.portfolio.contracts as TOpenContract[]
+                    : [];
+                const openContracts = contracts.filter(item => Number(item?.contract_id) > 0);
+                if (cancelled) return;
+
+                setPositions(current => {
+                    const byId = new Map<number, TOpenContract>();
+                    current.forEach(item => byId.set(Number(item.contract_id), item));
+                    openContracts.forEach(item => byId.set(Number(item.contract_id), {
+                        ...item,
+                        status: item.status || 'open',
+                    }));
+                    return Array.from(byId.values());
+                });
+
+                for (const item of openContracts) {
+                    if (cancelled) break;
+                    try {
+                        const openResponse: any = await doUntilDone(
+                            () => api_base.api?.send({
+                                proposal_open_contract: 1,
+                                contract_id: Number(item.contract_id),
+                                subscribe: 1,
+                                req_id: ++requestSequence,
+                            }),
+                            [],
+                            api_base
+                        );
+                        if (cancelled) {
+                            if (openResponse?.subscription?.id) {
+                                void api_base.api?.send({ forget: openResponse.subscription.id });
+                            }
+                            break;
+                        }
+                        if (openResponse?.error) continue;
+                        const subscriptionId = openResponse?.subscription?.id;
+                        if (subscriptionId && !subscriptionIdsRef.current.includes(String(subscriptionId))) {
+                            subscriptionIdsRef.current.push(String(subscriptionId));
+                        }
+                        const liveContract = openResponse?.proposal_open_contract as TOpenContract | undefined;
+                        if (liveContract?.contract_id) {
+                            setPositions(current => [
+                                liveContract,
+                                ...current.filter(position => Number(position.contract_id) !== Number(liveContract.contract_id)),
+                            ]);
+                        }
+                    } catch {
+                        // Keep the portfolio snapshot visible if an individual stream cannot be restored.
+                    }
+                }
+            } catch {
+                // Portfolio recovery is best-effort; it must not block manual trading.
+            }
+        };
+
+        void restorePortfolio();
+        return () => { cancelled = true; };
+    }, [isConnected, isAuthorized, client.is_logged_in, client.loginid]);
+
     const requestQuote = useCallback(async () => {
         if (!isAuthorized || !client.is_logged_in || !api_base.api) {
             setMessage('Connect and authorize your Deriv account before requesting a quote.');
