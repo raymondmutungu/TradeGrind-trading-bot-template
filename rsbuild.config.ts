@@ -147,7 +147,6 @@ export default defineConfig({
                 from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/*.smartcharts.*',
                 to: 'js/dtrader-smartcharts/[name][ext]',
             },
-            {
             { from: path.join(__dirname, 'public') },
         ],
     },
