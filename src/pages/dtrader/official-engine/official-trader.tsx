@@ -19,7 +19,7 @@ import { useStore } from '@/hooks/useStore';
 import { api_base } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
-import { createOfficialTraderWebSocket } from './shared-session-adapter';
+import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
 import './official-trader.scss';
 
 type TOfficialPassthrough = {
@@ -72,6 +72,15 @@ const OfficialDTrader = observer(() => {
     const { client } = useStore();
     const isAuthorized = authorizationState.get() && client.is_logged_in;
     const passthrough = useMemo(() => (isAuthorized ? getPassthrough(client) : null), [client, isAuthorized]);
+
+    // Enforce Demo-only new purchases using the live TradeGrind account state.
+    // The guard reads current values at click time, including after account switches.
+    useEffect(
+        () => setDemoAccountPurchaseGuard(() =>
+            Boolean(client.is_logged_in && client.is_virtual && authorizationState.get())
+        ),
+        [client]
+    );
 
     // Keep the official trader's clock synchronized from the same TradeGrind
     // API session; never start an additional socket for server time.
