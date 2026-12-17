@@ -52,7 +52,7 @@ describe('official BinarySocket shared-session bridge', () => {
         expect(() => SharedBinarySocket.openNewConnection()).toThrow(error);
         expect(() => SharedBinarySocket.close()).toThrow(error);
         expect(() => SharedBinarySocket.closeAndOpenNewConnection()).toThrow(error);
-        expect(() => SharedBinarySocket.handleAccountTypeChange('real')).toThrow(error);
+        expect(() => SharedBinarySocket.handleAccountTypeChange()).toThrow(error);
     });
 
     it('fails closed if the TradeGrind session is absent', () => {
