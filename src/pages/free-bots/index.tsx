@@ -121,7 +121,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
     };
 
     const prepareCompatibleDbotXml = (blockly: any, xmlText: string): string => {
-        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\\uFEFF/, ''), 'text/xml');
+        const sourceDom = new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/, ''), 'text/xml');
         if (sourceDom.querySelector('parsererror')) throw new Error('The original XML could not be parsed.');
 
         const sourceTypes = Array.from(sourceDom.querySelectorAll('block[type], shadow[type]'))
@@ -131,6 +131,7 @@ const FreeBots = ({ handleTabChange }: FreeBotsProps) => {
         // contains every source block's mapped replacement; never exempt a legacy type
         // merely because it is known to the converter.
         const legacyTypeTargets: Record<string, string> = {
+            trade: 'trade_definition',
             bb: 'bb_statement',
             bba: 'bba_statement',
             ema: 'ema_statement',
