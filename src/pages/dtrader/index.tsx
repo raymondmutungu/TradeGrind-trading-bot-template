@@ -89,6 +89,12 @@ const DTrader = () => {
     }, [isConnected]);
 
     useEffect(() => {
+        setPositions([]);
+        if (api_base.api) subscriptionIdsRef.current.forEach(id => void api_base.api?.send({ forget: id }));
+        subscriptionIdsRef.current = [];
+    }, [client.loginid]);
+
+    useEffect(() => {
         if (!isConnected) return;
         const listener = api_base.api?.onMessage().subscribe((response: any) => {
             const data = response?.data;
