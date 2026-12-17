@@ -191,7 +191,17 @@ class APIBase {
         // A stale active_loginid/account_id in browser storage must not prevent
         // disconnected users from receiving the public active-symbol catalogue.
         if (!this.has_active_symbols && !this.is_authorized) {
-            this.active_symbols_promise = this.getActiveSymbols().then(() => undefined);
+            // init() can run before the browser WebSocket opens. getActiveSymbols
+            // waits for that open event; absorb this background failure so it
+            // cannot become an unhandled rejection. DTrader can then retry via
+            // the shared active-symbol adapter.
+            this.active_symbols_promise = this.getActiveSymbols()
+                .then(() => undefined)
+                .catch(error => {
+                    this.active_symbols_promise = null;
+                    console.warn('[APIBase] Public active-symbol initialization failed; it can be retried:', error);
+                    return undefined;
+                });
         }
 
         this.initEventListeners();
@@ -391,18 +401,64 @@ class APIBase {
         await Promise.all(streamsToSubscribe.map(subscribeToStream));
     }
 
+    private waitForSocketOpen = async (timeoutMs = this.ACTIVE_SYMBOLS_TIMEOUT_MS): Promise<void> => {
+        const connection = this.api?.connection;
+        if (!connection) throw new Error('API connection not available for fetching active symbols');
+
+        // WebSocket.OPEN is 1 and CONNECTING is 0. Do not send requests while
+        // the browser socket is still handshaking: DerivAPIBasic rejects them,
+        // and the bot retry helper intentionally does not retry while stopped.
+        if (connection.readyState === 1) return;
+        if (connection.readyState !== 0) {
+            throw new Error('Deriv public WebSocket is not open');
+        }
+
+        await new Promise<void>((resolve, reject) => {
+            let timeout: ReturnType<typeof setTimeout>;
+            const cleanup = () => {
+                clearTimeout(timeout);
+                connection.removeEventListener('open', handleOpen);
+                connection.removeEventListener('close', handleClose);
+            };
+            const handleOpen = () => {
+                cleanup();
+                resolve();
+            };
+            const handleClose = () => {
+                cleanup();
+                reject(new Error('Deriv public WebSocket closed before opening'));
+            };
+
+            connection.addEventListener('open', handleOpen);
+            connection.addEventListener('close', handleClose);
+            timeout = setTimeout(() => {
+                cleanup();
+                reject(new Error('Timed out waiting for Deriv public WebSocket to open'));
+            }, timeoutMs);
+
+            // Cover the race where the socket opens between the first
+            // readyState check and listener registration.
+            if (connection.readyState === 1) handleOpen();
+            else if (connection.readyState > 1) handleClose();
+        });
+    };
+
     getActiveSymbols = async () => {
         if (!this.api) {
             throw new Error('API connection not available for fetching active symbols');
         }
 
         try {
-            // Add timeout to prevent hanging
+            await this.waitForSocketOpen();
+
+            // Start the response timeout only after the WebSocket is open.
             const timeout = new Promise((_, reject) =>
                 setTimeout(() => reject(new Error('Active symbols fetch timeout')), this.ACTIVE_SYMBOLS_TIMEOUT_MS)
             );
 
-            const activeSymbolsPromise = doUntilDone(() => this.api?.send({ active_symbols: 'brief' }), [], this);
+            // This is a public catalogue request, not a bot trade operation.
+            // Send it directly so it is not coupled to is_running/retry logic.
+            const activeSymbolsPromise = this.api.send({ active_symbols: 'brief' });
 
             const apiResult = await Promise.race([activeSymbolsPromise, timeout]);
 
