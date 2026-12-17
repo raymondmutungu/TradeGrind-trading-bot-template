@@ -10,6 +10,7 @@ describe('official DTrader client-store session facade', () => {
         is_options_blocked: false,
         is_multipliers_only: false,
         accounts: {
+            CR987654: {},
             VRTC123456: {
                 is_virtual: 1,
                 email: 'demo@example.test',
