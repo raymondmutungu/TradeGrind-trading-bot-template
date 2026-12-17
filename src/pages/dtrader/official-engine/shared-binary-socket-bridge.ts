@@ -7,6 +7,7 @@
  * alias its _common/base/socket_base module to this file before the trader is
  * mounted.
  */
+import { api_base } from '@/external/bot-skeleton';
 import { createOfficialTraderWebSocket, getTradeGrindApi } from './shared-session-adapter';
 
 const sharedWs = createOfficialTraderWebSocket();
@@ -17,15 +18,30 @@ const rejectIndependentSocketLifecycle = (): never => {
     );
 };
 
-const getReadyState = () => getTradeGrindApi().connection?.readyState;
+const availability = { is_up: true, is_updating: false, is_down: false };
+const getReadyState = () => (api_base.api as any)?.connection?.readyState as number | undefined;
+const getSocket = () => (api_base.api as any)?.connection;
+const getAvailability = () => availability;
 
 const SharedBinarySocket = {
     // BinarySocketBase compatibility used by official core utilities.
     get: () => getTradeGrindApi(),
-    getSocket: () => getTradeGrindApi().connection,
+    getSocket,
     isReady: () => getReadyState() === 1,
     isClose: () => getReadyState() === undefined || getReadyState() === 2 || getReadyState() === 3,
-    hasReadyState: (...states: number[]) => states.includes(Number(getReadyState())),
+    hasReadyState: (...states: number[]) => {
+        const readyState = getReadyState();
+        return readyState !== undefined && states.includes(readyState);
+    },
+    availability,
+    getAvailability,
+    setAvailability: (status: string) => {
+        availability.is_up = /^up$/i.test(status);
+        availability.is_updating = /^updating$/i.test(status);
+        availability.is_down = /^down$/i.test(status);
+    },
+    blockRequest: (value: unknown) => (api_base.api as any)?.blockRequest?.(value),
+    cache: (api_base.api as any)?.cache,
     sendBuffered: () => undefined,
 
     // The official engine may observe reconnects, but may not own them.
@@ -63,13 +79,29 @@ const SharedBinarySocket = {
 
     // These methods are deliberately blocked: they would let official DTrader
     // replace or terminate the TradeGrind-owned account connection.
-    init: rejectIndependentSocketLifecycle,
+    init: () => undefined,
     openNewConnection: rejectIndependentSocketLifecycle,
     close: rejectIndependentSocketLifecycle,
     closeAndOpenNewConnection: rejectIndependentSocketLifecycle,
     handleAccountTypeChange: rejectIndependentSocketLifecycle,
     clear: () => undefined,
     setWSUrl: rejectIndependentSocketLifecycle,
+    getWSUrl: () => getSocket()?.url,
+    getPublicWSUrl: () => undefined,
+    buyAndSubscribe: (request: Record<string, unknown>) =>
+        new Promise((resolve, reject) => {
+            let subscription: { unsubscribe?: () => void } | undefined;
+            subscription = getTradeGrindApi().subscribe(request).subscribe(
+                (response: unknown) => {
+                    subscription?.unsubscribe?.();
+                    resolve(response);
+                },
+                (error: unknown) => {
+                    subscription?.unsubscribe?.();
+                    reject(error);
+                }
+            );
+        }),
 };
 
 export default SharedBinarySocket;
