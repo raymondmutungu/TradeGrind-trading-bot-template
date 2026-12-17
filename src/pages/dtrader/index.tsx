@@ -10,7 +10,7 @@ import './dtrader.scss';
 
 type TSymbol = { symbol?: string; underlying_symbol?: string; display_name?: string; exchange_is_open?: number | boolean; is_trading_suspended?: boolean };
 type TQuote = { id: string; ask_price: number; payout?: number; spot?: number; longcode?: string; [key: string]: unknown };
-type TOpenContract = { contract_id: number; status?: string; is_sold?: boolean; is_expired?: boolean; is_valid_to_sell?: number | boolean; buy_price?: number; bid_price?: number; sell_price?: number; profit?: number; payout?: number; current_spot?: number; entry_spot?: number; exit_spot?: number; longcode?: string; [key: string]: unknown };
+type TOpenContract = { contract_id: number; underlying?: string; symbol?: string; status?: string; is_sold?: boolean; is_expired?: boolean; is_valid_to_sell?: number | boolean; buy_price?: number; bid_price?: number; sell_price?: number; profit?: number; payout?: number; current_spot?: number; entry_spot?: number; exit_spot?: number; longcode?: string; [key: string]: unknown };
 
 const CONTRACTS = [
     { value: 'CALL', label: 'Rise' },
