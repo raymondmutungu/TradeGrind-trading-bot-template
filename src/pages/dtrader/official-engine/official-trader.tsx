@@ -89,7 +89,6 @@ const OfficialDTrader = () => {
             }
         };
 
-        const commonStore = passthrough.root_store.common;
         commonStore.setIsSocketOpened(connectionStatus$.getValue() === CONNECTION_STATUS.OPENED);
         const statusSubscription = connectionStatus$.subscribe(status => {
             commonStore.setIsSocketOpened(status === CONNECTION_STATUS.OPENED);
