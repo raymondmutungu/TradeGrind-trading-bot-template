@@ -295,9 +295,21 @@ export const createOfficialTraderWebSocket = () => {
             sendThroughTradeGrind({ contract_update: 1, contract_id, limit_order }),
         contractUpdateHistory: (contract_id?: number) =>
             sendThroughTradeGrind({ contract_update_history: 1, ...(contract_id ? { contract_id } : {}) }),
-        forget: (id: string) => getTradeGrindApi().forget(id),
-        forgetAll: (...streams: string[]) => getTradeGrindApi().forgetAll(...streams),
-        forgetStream: (id: string) => getTradeGrindApi().forget(id),
+        forget: async (id: string) => {
+            await waitForAuthorizationHandover();
+            const api = await waitForTradeGrindSocket();
+            return api.forget(id);
+        },
+        forgetAll: async (...streams: string[]) => {
+            await waitForAuthorizationHandover();
+            const api = await waitForTradeGrindSocket();
+            return api.forgetAll(...streams);
+        },
+        forgetStream: async (id: string) => {
+            await waitForAuthorizationHandover();
+            const api = await waitForTradeGrindSocket();
+            return api.forget(id);
+        },
         send: (request: Record<string, unknown>) => sendThroughTradeGrind(request),
         // Required by the official @deriv/api useAPI/useSubscription hooks.
         // This returns the existing TradeGrind observable, not a new socket.
@@ -341,17 +353,20 @@ export const createOfficialTraderWebSocket = () => {
                 return normalizeResponse(response);
             },
             has: async (request: Record<string, unknown>) => {
+                await waitForAuthorizationHandover();
                 const api = await waitForTradeGrindSocket();
                 if (!api.storage?.has) return false;
                 return api.storage.has(request);
             },
             proposalOpenContract: async (request: Record<string, unknown>) => {
+                await waitForAuthorizationHandover();
                 const api = await waitForTradeGrindSocket();
                 if (!api.storage?.proposalOpenContract) throw new Error('Deriv contract cache is unavailable.');
                 return api.storage.proposalOpenContract(request);
             },
             send: async (request: Record<string, unknown>) => {
                 if (Object.prototype.hasOwnProperty.call(request, 'buy')) return sendThroughTradeGrind(request);
+                await waitForAuthorizationHandover();
                 const api = await waitForTradeGrindSocket();
                 return api.storage?.send ? api.storage.send(request) : api.send(request);
             },
@@ -362,7 +377,11 @@ export const createOfficialTraderWebSocket = () => {
         statement: (limit?: number, offset?: number, properties?: Record<string, unknown>) =>
             sendThroughTradeGrind({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
         tradingTimes: (date: string) => sendThroughTradeGrind({ trading_times: date }),
-        wait: (...responses: string[]) => getTradeGrindApi().expectResponse(...responses),
+        wait: async (...responses: string[]) => {
+            await waitForAuthorizationHandover();
+            const api = await waitForTradeGrindSocket();
+            return api.expectResponse(...responses);
+        },
         dispose: () => {
             connectionStatusSubscription?.unsubscribe();
             connectionStatusSubscription = undefined;
