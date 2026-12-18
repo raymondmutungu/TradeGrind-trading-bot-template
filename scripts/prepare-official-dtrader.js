@@ -72,6 +72,16 @@ const patchSourceText = (relativeFile, originalText, replacementText) => {
     }
 };
 
+// SmartCharts 1.3.14 re-shows its loader when the translation language changes
+// after initial chart load. That leaves "Retrieving Chart Data..." over a chart
+// whose history request has already succeeded. Upstream removed this effect;
+// keep the hook slot but make it inert in the pinned compiled bundle.
+patchSourceText(
+    'node_modules/@deriv-com/smartcharts-champion/dist/smartcharts.js',
+    'yi().useEffect(()=>{L&&L!==kx.lang&&!N&&I?.()},[kx.lang]);',
+    'yi().useEffect(()=>{},[kx.lang]);'
+);
+
 patchSourceText(
     'packages/trader/src/AppV2/Containers/AppShell/app-shell.tsx',
     `const AppShell = observer(() => {`,
