@@ -272,7 +272,30 @@ export const createOfficialTraderWebSocket = () => {
         });
     };
 
-    const ws = {
+    const getContractsFor = async (symbol: string) => {
+    await waitForAuthorizationHandover();
+    const api = await waitForTradeGrindSocket();
+    const storage = api.storage;
+    // Official DTrader's storage contract is the complete Deriv response:
+    // { contracts_for: { available, non_available } }. Some TradeGrind SDK
+    // builds expose only the available array, so normalize at this boundary.
+    const normalizeResponse = (response: any) => {
+        if (Array.isArray(response)) {
+            return { contracts_for: { available: response, non_available: [] } };
+        }
+        if (Array.isArray(response?.contracts_for?.available)) return response;
+        if (Array.isArray(response?.available)) {
+            return { ...response, contracts_for: response };
+        }
+        return response;
+    };
+    const response = storage?.contractsFor
+        ? await storage.contractsFor(symbol)
+        : await api.send({ contracts_for: symbol });
+    return normalizeResponse(response);
+};
+
+const ws = {
         activeSymbols,
         authorized: {
             activeSymbols,
@@ -311,6 +334,7 @@ export const createOfficialTraderWebSocket = () => {
             return api.forget(id);
         },
         send: (request: Record<string, unknown>) => sendThroughTradeGrind(request),
+        contractsFor: getContractsFor,
         // Required by the official @deriv/api useAPI/useSubscription hooks.
         // This returns the existing TradeGrind observable, not a new socket.
         subscribe: (request: Record<string, unknown>) => createDeferredSubscription(request),
@@ -321,37 +345,10 @@ export const createOfficialTraderWebSocket = () => {
             subscribe({ ticks: symbol }, callback),
         subscribeTicksHistory: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe(request, callback),
+        // DTrader calls WS.contractsFor directly as well as via storage.
+        contractsFor: getContractsFor,
         storage: {
-            contractsFor: async (symbol: string) => {
-                // Wait before even reading the optional SDK cache: it can be
-                // backed by the same socket that OAuth is replacing.
-                await waitForAuthorizationHandover();
-                const api = await waitForTradeGrindSocket();
-                const storage = api.storage;
-                // DerivAPIBasic used by TradeGrind does not always expose the
-                // higher-level storage cache used by the standalone DTrader
-                // app. Fall back to the documented contracts_for API request
-                // through the same authenticated TradeGrind socket.
-                const normalizeResponse = (response: any) => {
-                    // Official DTrader's storage contract is the complete
-                    // Deriv response: { contracts_for: { available, ... } }.
-                    // Some TradeGrind SDK builds expose only the available
-                    // array, so normalize that legacy shape at this boundary.
-                    if (Array.isArray(response)) {
-                        return { contracts_for: { available: response, non_available: [] } };
-                    }
-                    if (Array.isArray(response?.contracts_for?.available)) return response;
-                    if (Array.isArray(response?.available)) {
-                        return { ...response, contracts_for: response };
-                    }
-                    return response;
-                };
-
-                const response = storage?.contractsFor
-                    ? await storage.contractsFor(symbol)
-                    : await api.send({ contracts_for: symbol });
-                return normalizeResponse(response);
-            },
+            contractsFor: getContractsFor,
             has: async (request: Record<string, unknown>) => {
                 await waitForAuthorizationHandover();
                 const api = await waitForTradeGrindSocket();
