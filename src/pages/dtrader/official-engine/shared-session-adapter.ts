@@ -172,7 +172,14 @@ export const createOfficialTraderWebSocket = () => {
                 if (storage?.contractsFor) return storage.contractsFor(symbol);
                 return getTradeGrindApi().send({ contracts_for: symbol }).then((response: any) => {
                     if (response?.error) throw new Error(response.error.message || 'Unable to load contract definitions.');
-                    return response?.contracts_for ?? [];
+                    const availableContracts = response?.contracts_for?.available;
+                    if (!Array.isArray(availableContracts)) {
+                        throw new Error('Deriv returned an invalid contracts_for response.');
+                    }
+                    // Match TradeGrind ContractsFor.getContractsFor(): callers
+                    // expect the available-contract array, not the enclosing
+                    // contracts_for response object.
+                    return availableContracts.filter((contract: any) => !contract?.start_type || contract.start_type !== 'forward');
                 });
             },
             has: (request: Record<string, unknown>) => {
