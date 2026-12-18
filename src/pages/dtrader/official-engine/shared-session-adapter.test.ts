@@ -4,7 +4,7 @@ import {
     connectionStatus$,
     isAuthorizing$,
 } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
-import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
+import { createOfficialTraderWebSocket, isTradeGrindSocketReady, setDemoAccountPurchaseGuard } from './shared-session-adapter';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
@@ -38,6 +38,21 @@ describe('official DTrader shared-session adapter', () => {
         api_base.api = null;
         setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
+    });
+
+    it('reports the shared socket as ready only when both signals agree', () => {
+        const api = makeApi();
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+
+        expect(isTradeGrindSocketReady()).toBe(true);
+
+        api.connection.readyState = 0;
+        expect(isTradeGrindSocketReady()).toBe(false);
+
+        api.connection.readyState = 1;
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        expect(isTradeGrindSocketReady()).toBe(false);
     });
 
     it('preserves the full contracts_for response expected by official DTrader', async () => {
