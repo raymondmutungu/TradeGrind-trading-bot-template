@@ -68,6 +68,7 @@ const getPassthrough = (tradegrindClient: object): TOfficialPassthrough => {
         coreStore.contract_trade = new OfficialContractTradeStore(coreStore);
         coreStore.chart_barrier_store = new ChartBarrierStore();
         coreStore.active_symbols = createOfficialActiveSymbolsStoreAdapter(api_base as any);
+        coreStore.traders_hub = new OfficialTradersHubStore(coreStore);
 
         cachedPassthrough = {
             root_store: coreStore,
