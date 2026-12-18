@@ -128,6 +128,30 @@ const OfficialDTrader = observer(() => {
                 activeSymbolsRequestPending: Boolean(api_base.active_symbols_promise),
                 transportTrace: diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ ?? [],
             }),
+            testTicksSubscription: async () => {
+                return new Promise(resolve => {
+                    let settled = false;
+                    let subscription: { unsubscribe?: () => void } | undefined;
+                    const timeout = setTimeout(() => {
+                        if (settled) return;
+                        settled = true;
+                        subscription?.unsubscribe?.();
+                        resolve({ ok: false, error: 'Read-only ticks subscription timed out after 8 seconds' });
+                    }, 8000);
+                    subscription = passthrough.WS.subscribeTicks('1HZ100V', (response: any) => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timeout);
+                        subscription?.unsubscribe?.();
+                        resolve({
+                            ok: true,
+                            responseType: response?.msg_type,
+                            quote: response?.tick?.quote,
+                            epoch: response?.tick?.epoch,
+                        });
+                    });
+                });
+            },
             probe: async () => {
                 const api = api_base.api as any;
                 if (!api) return { error: 'TradeGrind API instance is not initialized' };
