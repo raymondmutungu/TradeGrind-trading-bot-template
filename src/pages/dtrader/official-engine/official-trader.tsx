@@ -89,8 +89,8 @@ const OfficialDTrader = observer(() => {
     const language = client.preferred_language || getInitialLanguage();
 
     // DTrader's Validator and its bootstrap must share the same module instance.
-    // FORM_ERROR_MESSAGES is a factory in this pinned TradeGrind vendor copy.
-    initFormErrorMessages(FORM_ERROR_MESSAGES());
+    // FORM_ERROR_MESSAGES is an object of message factories in this pinned vendor copy.
+    initFormErrorMessages(FORM_ERROR_MESSAGES);
     setWebsocket(passthrough.WS);
     const i18nInstance = useMemo(
         () => initializeI18n({ cdnUrl: resolveTranslationsCdnUrl(process.env.TRANSLATIONS_CDN_URL) }),
