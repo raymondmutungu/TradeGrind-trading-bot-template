@@ -187,6 +187,9 @@ class APIBase {
     private initPromise: Promise<void> | null = null;
 
     async init(force_create_connection = false) {
+        const currentReadyState = Number(this.api?.connection?.readyState);
+        if (!force_create_connection && (currentReadyState === 0 || currentReadyState === 1)) return;
+
         // Serialize initialization. Concurrent account/UI startup calls must
         // not attach duplicate listeners or race public and authenticated
         // WebSocket instances against one another.
