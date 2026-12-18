@@ -1,4 +1,4 @@
-const { existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -9,6 +9,10 @@ const officialLock = path.join(officialRoot, 'package-lock.json');
 
 if (!existsSync(officialPackage) || !existsSync(officialLock)) {
     console.log('Initializing the pinned official Deriv DTrader Git submodule…');
+    // Render can leave a partial, non-empty directory after an interrupted
+    // submodule checkout. Git refuses to clone over it; remove only this
+    // generated vendor checkout before retrying the pinned submodule update.
+    rmSync(officialRoot, { recursive: true, force: true });
     execFileSync('git', ['submodule', 'update', '--init', '--recursive', 'vendor/dtrader-template'], {
         cwd: root,
         stdio: 'inherit',
