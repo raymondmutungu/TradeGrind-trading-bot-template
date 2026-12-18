@@ -94,18 +94,29 @@ class APIBase {
             currentClientStore.setIsAccountRegenerating(false);
         }
 
-        this.handleTokenExchangeIfNeeded();
-
-        // OAuth can replace the public socket with the authenticated account
-        // socket while the first active_symbols request is in flight. If that
-        // request failed on the old socket, retry against the newly opened API.
-        if (!this.has_active_symbols) {
-            this.active_symbols_promise = this.getActiveSymbols().catch(error => {
-                this.active_symbols_promise = null;
-                console.warn('[APIBase] Active-symbol fetch will retry after connection recovery:', error);
-                return undefined;
+        // Finish OAuth/account-session handover before requesting market data.
+        // Starting active_symbols here in parallel can send it on the public
+        // socket immediately before OAuth replaces that socket with the Demo
+        // connection, leaving DTrader with a timed-out catalogue request.
+        void this.handleTokenExchangeIfNeeded()
+            .catch(error => {
+                console.warn('[APIBase] Account-session handover did not complete before market-data initialization:', error);
+            })
+            .finally(async () => {
+                // authorizeAndSubscribe may already have started a request.
+                // Let that request settle, then retry on the current API object
+                // if the catalogue is still empty.
+                if (this.active_symbols_promise) {
+                    await this.active_symbols_promise.catch(() => undefined);
+                }
+                if (!this.has_active_symbols || !this.active_symbols.length) {
+                    this.active_symbols_promise = this.getActiveSymbols().catch(error => {
+                        this.active_symbols_promise = null;
+                        console.warn('[APIBase] Active-symbol fetch will retry after connection recovery:', error);
+                        return undefined;
+                    });
+                }
             });
-        }
     }
 
     private async handleTokenExchangeIfNeeded() {
