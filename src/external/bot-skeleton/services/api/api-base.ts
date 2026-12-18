@@ -220,7 +220,8 @@ class APIBase {
             this.reconnection_attempts = 0;
         }
 
-        if (!this.api || this.api?.connection.readyState !== 1 || force_create_connection) {
+        const currentReadyState = Number(this.api?.connection?.readyState);
+        if (!this.api || (currentReadyState !== 0 && currentReadyState !== 1) || force_create_connection) {
             if (this.api?.connection) {
                 const previousConnection = this.api.connection;
                 if (this.socketListeners?.connection === previousConnection) {
