@@ -72,6 +72,35 @@ const patchSourceText = (relativeFile, originalText, replacementText) => {
     }
 };
 
+// The official DTrader chart hook independently requests active symbols even
+// though TradeGrind already supplies the same catalogue through useActiveSymbols.
+// If that duplicate request stalls, the chart remains in its loading state and
+// never invokes getQuotes. Use the host's populated catalogue as a safe fallback.
+patchSourceText(
+    'packages/trader/src/Modules/SmartChart/Hooks/useSmartChartsAdapter.ts',
+    '    // Retry function for error recovery',
+    `    // Use TradeGrind's already-loaded active-symbol catalogue as a fallback.
+    // The embedded chart must not remain blocked by a duplicate catalogue request.
+    React.useEffect(() => {
+        if (!Array.isArray(activeSymbols) || activeSymbols.length === 0) return;
+        const rawActiveSymbols = toJS(activeSymbols);
+        rawDataRef.current = {
+            ...rawDataRef.current,
+            rawActiveSymbols,
+        };
+        const enrichedSymbols = enrichActiveSymbols(rawActiveSymbols, rawDataRef.current.rawTradingTimes);
+        setChartData(previous => ({
+            ...previous,
+            activeSymbols: enrichedSymbols,
+            tradingTimes: previous.tradingTimes ?? {},
+        }));
+        setIsLoading(false);
+        setError(null);
+    }, [activeSymbols]);
+
+    // Retry function for error recovery`
+);
+ 
 // SmartCharts 1.9.14 re-shows its loader when the translation language changes
 // after initial chart load. That leaves "Retrieving Chart Data..." over a chart
 // whose history request has already succeeded. Upstream removed this effect;
