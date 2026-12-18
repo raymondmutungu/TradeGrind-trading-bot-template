@@ -165,8 +165,15 @@ export const createOfficialTraderWebSocket = () => {
         storage: {
             contractsFor: (symbol: string) => {
                 const storage = getTradeGrindApi().storage;
-                if (!storage?.contractsFor) throw new Error('Deriv contracts service is unavailable.');
-                return storage.contractsFor(symbol);
+                // DerivAPIBasic used by TradeGrind does not always expose the
+                // higher-level storage cache used by the standalone DTrader
+                // app. Fall back to the documented contracts_for API request
+                // through the same authenticated TradeGrind socket.
+                if (storage?.contractsFor) return storage.contractsFor(symbol);
+                return getTradeGrindApi().send({ contracts_for: symbol }).then((response: any) => {
+                    if (response?.error) throw new Error(response.error.message || 'Unable to load contract definitions.');
+                    return response?.contracts_for ?? [];
+                });
             },
             has: (request: Record<string, unknown>) => {
                 const storage = getTradeGrindApi().storage;

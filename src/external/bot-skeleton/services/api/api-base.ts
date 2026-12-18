@@ -95,6 +95,17 @@ class APIBase {
         }
 
         this.handleTokenExchangeIfNeeded();
+
+        // OAuth can replace the public socket with the authenticated account
+        // socket while the first active_symbols request is in flight. If that
+        // request failed on the old socket, retry against the newly opened API.
+        if (!this.has_active_symbols) {
+            this.active_symbols_promise = this.getActiveSymbols().catch(error => {
+                this.active_symbols_promise = null;
+                console.warn('[APIBase] Active-symbol fetch will retry after connection recovery:', error);
+                return undefined;
+            });
+        }
     }
 
     private async handleTokenExchangeIfNeeded() {
