@@ -72,14 +72,20 @@ const patchSourceText = (relativeFile, originalText, replacementText) => {
     }
 };
 
-// SmartCharts 1.3.14 re-shows its loader when the translation language changes
+// SmartCharts 1.9.14 re-shows its loader when the translation language changes
 // after initial chart load. That leaves "Retrieving Chart Data..." over a chart
 // whose history request has already succeeded. Upstream removed this effect;
 // keep the hook slot but make it inert in the pinned compiled bundle.
+const smartChartsPackageJson = JSON.parse(
+    readFileSync(path.join(officialRoot, 'node_modules/@deriv-com/smartcharts-champion/package.json'), 'utf8')
+);
+if (smartChartsPackageJson.version !== '1.9.14') {
+    throw new Error(`Expected pinned SmartCharts 1.9.14, found ${smartChartsPackageJson.version}`);
+}
 patchSourceText(
     'node_modules/@deriv-com/smartcharts-champion/dist/smartcharts.js',
-    'yi().useEffect(()=>{L&&L!==kx.lang&&!N&&I?.()},[kx.lang]);',
-    'yi().useEffect(()=>{},[kx.lang]);'
+    'a().useEffect(()=>{H&&H!==Ur.lang&&!R&&B?.()},[Ur.lang]);',
+    'a().useEffect(()=>{},[Ur.lang]);'
 );
 
 patchSourceText(
