@@ -181,7 +181,28 @@ class APIBase {
         this.reconnectIfNotConnected();
     }
 
+    private initPromise: Promise<void> | null = null;
+
     async init(force_create_connection = false) {
+        // Serialize initialization. Concurrent account/UI startup calls must
+        // not attach duplicate listeners or race public and authenticated
+        // WebSocket instances against one another.
+        if (this.initPromise) {
+            await this.initPromise.catch(() => undefined);
+            const readyState = Number(this.api?.connection?.readyState);
+            if (!force_create_connection && (readyState === 0 || readyState === 1)) return;
+        }
+
+        const initialization = this.initialize(force_create_connection);
+        this.initPromise = initialization;
+        try {
+            await initialization;
+        } finally {
+            if (this.initPromise === initialization) this.initPromise = null;
+        }
+    }
+
+    private async initialize(force_create_connection = false) {
         this.toggleRunButton(true);
 
         if (this.api) {
