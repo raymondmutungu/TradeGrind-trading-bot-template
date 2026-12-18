@@ -104,7 +104,35 @@ patchSourceText(
             ...rawDataRef.current,
             rawActiveSymbols,
         };
-        const enrichedSymbols = enrichActiveSymbols(rawActiveSymbols, rawDataRef.current.rawTradingTimes);
+        const enrichedSymbols = enrichActiveSymbols(rawActiveSymbols, rawDataRef.current.rawTradingTimes).map((item: any) => {
+            // SmartCharts sorts active symbols by submarket_display_name using
+            // localeCompare(). Older/incomplete API catalogue entries can omit
+            // display metadata, which crashes the entire chart during _initChart.
+            const marketName =
+                typeof item.market_display_name === 'string' && item.market_display_name.trim()
+                    ? item.market_display_name.trim()
+                    : typeof item.market === 'string' && item.market.trim()
+                      ? item.market.trim()
+                      : 'Other';
+            const submarketName =
+                typeof item.submarket_display_name === 'string' && item.submarket_display_name.trim()
+                    ? item.submarket_display_name.trim()
+                    : typeof item.submarket === 'string' && item.submarket.trim()
+                      ? item.submarket.trim()
+                      : marketName;
+            const displayName =
+                typeof item.display_name === 'string' && item.display_name.trim()
+                    ? item.display_name.trim()
+                    : typeof item.symbol === 'string'
+                      ? item.symbol
+                      : '';
+            return {
+                ...item,
+                market_display_name: marketName,
+                submarket_display_name: submarketName,
+                display_name: displayName,
+            };
+        });
         setChartData(previous => ({
             ...previous,
             activeSymbols: enrichedSymbols,
