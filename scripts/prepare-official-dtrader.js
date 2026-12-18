@@ -74,11 +74,11 @@ const patchSourceText = (relativeFile, originalText, replacementText) => {
 
 // The official DTrader chart hook independently requests active symbols even
 // though TradeGrind already supplies the same catalogue through useActiveSymbols.
-// If that duplicate request stalls, the chart remains in its loading state and
-// never invokes getQuotes. Use the host's populated catalogue as a safe fallback.
+// Run this fallback after the hook's initial fetch effect so that a stalled
+// duplicate request cannot leave the chart in its loading state.
 patchSourceText(
     'packages/trader/src/Modules/SmartChart/Hooks/useSmartChartsAdapter.ts',
-    '    // Retry function for error recovery',
+    '    // Memoized getQuotes function',
     `    // Use TradeGrind's already-loaded active-symbol catalogue as a fallback.
     // The embedded chart must not remain blocked by a duplicate catalogue request.
     React.useEffect(() => {
@@ -98,7 +98,7 @@ patchSourceText(
         setError(null);
     }, [activeSymbols]);
 
-    // Retry function for error recovery`
+    // Memoized getQuotes function`
 );
  
 // SmartCharts 1.9.14 re-shows its loader when the translation language changes
