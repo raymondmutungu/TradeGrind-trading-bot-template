@@ -37,15 +37,18 @@ export const isLocal = () => /localhost(:\d+)?$/i.test(window.location.hostname)
 
 const getDefaultServerURL = () => {
     const isProductionEnv = isProduction();
+    // The isolated PR preview must exercise the same public Deriv API as the
+    // production TradeGrind host; otherwise it silently connects to staging.
+    const isProductionPreview = window.location.hostname === 'tradegrind-dtrader-pr41-preview.onrender.com';
+    const useProductionAPI = isProductionEnv || isProductionPreview;
 
     try {
-        return isProductionEnv ? WS_SERVERS.PRODUCTION : WS_SERVERS.STAGING;
+        return useProductionAPI ? WS_SERVERS.PRODUCTION : WS_SERVERS.STAGING;
     } catch (error) {
         console.error('Error in getDefaultServerURL:', error);
     }
 
-    // Production defaults to demov2, staging/preview defaults to qa194 (demo)
-    return isProductionEnv ? WS_SERVERS.PRODUCTION : WS_SERVERS.STAGING;
+    return useProductionAPI ? WS_SERVERS.PRODUCTION : WS_SERVERS.STAGING;
 };
 
 /**
