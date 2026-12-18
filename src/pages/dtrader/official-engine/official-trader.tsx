@@ -14,7 +14,8 @@ import OfficialPortfolioStore from '../../../../vendor/dtrader-template/packages
 import OfficialContractReplayStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-replay-store';
 import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
 import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
-import { ChartBarrierStore } from '@deriv/shared';
+import { ChartBarrierStore, initFormErrorMessages, setUrlLanguage, setWebsocket } from '@deriv/shared';
+import { FORM_ERROR_MESSAGES } from '../../../../vendor/dtrader-template/packages/core/src/Constants/form-error-messages';
 // Import AppV2 directly: the package entry point wraps it in a lazy chunk loader
 // whose fallback is the persistent DTrader skeleton when the chunk fails to resolve.
 import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src/AppV2/app';
@@ -81,10 +82,22 @@ const OfficialDTrader = observer(() => {
     // shared-session adapter still blocks every purchase unless Demo is authorized.
     const passthrough = useMemo(() => getPassthrough(client), [client]);
     const language = client.preferred_language || getInitialLanguage();
+
+    // We mount the official AppV2 directly to avoid its lazy wrapper, so
+    // reproduce the bootstrap side effects normally performed by core App:
+    // without initFormErrorMessages(), Validator.getRuleObject('req')
+    // dereferences an uninitialized pre-built validation-rule registry.
+    setUrlLanguage(language);
+    initFormErrorMessages(FORM_ERROR_MESSAGES);
+    setWebsocket(passthrough.WS);
     const i18nInstance = useMemo(
         () => initializeI18n({ cdnUrl: resolveTranslationsCdnUrl(process.env.TRANSLATIONS_CDN_URL) }),
         []
     );
+
+    useEffect(() => {
+        passthrough.root_store.common.setPlatform();
+    }, [passthrough]);
 
     // Enforce Demo-only new purchases using the live TradeGrind account state.
     // The guard reads current values at click time, including after account switches.
