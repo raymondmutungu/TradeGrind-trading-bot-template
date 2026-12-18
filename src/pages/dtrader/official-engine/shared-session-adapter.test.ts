@@ -129,6 +129,47 @@ describe('official DTrader shared-session adapter', () => {
         await expect(request).resolves.toEqual({ ok: true });
         expect(api.send).toHaveBeenCalledWith({ active_symbols: 'brief' });
     });
+    it('waits for the shared API instance to exist and open before sending trading times', async () => {
+        api_base.api = null;
+        connectionStatus$.next(CONNECTION_STATUS.UNKNOWN);
+        const ws = createOfficialTraderWebSocket();
+
+        const request = ws.send({ trading_times: '2026-12-18' });
+        await Promise.resolve();
+        await Promise.resolve();
+
+        const api = makeApi();
+        api.connection.readyState = 0;
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        expect(api.send).not.toHaveBeenCalled();
+
+        api.connection.readyState = 1;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+
+        await expect(request).resolves.toEqual({ ok: true });
+        expect(api.send).toHaveBeenCalledWith({ trading_times: '2026-12-18' });
+    });
+
+    it('waits for the shared socket before reading contracts_for', async () => {
+        const api = makeApi();
+        api.connection.readyState = 0;
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        const ws = createOfficialTraderWebSocket();
+
+        const request = ws.storage.contractsFor('R_100');
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(api.storage.contractsFor).not.toHaveBeenCalled();
+
+        api.connection.readyState = 1;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+
+        await expect(request).resolves.toEqual({ contracts_for: { available: [], non_available: [] } });
+        expect(api.storage.contractsFor).toHaveBeenCalledWith('R_100');
+    });
+
 
     it('rejects a market-symbol request if the shared socket never opens', async () => {
         jest.useFakeTimers();
@@ -243,18 +284,21 @@ describe('official DTrader shared-session adapter', () => {
         expect(reconnectedApi.send).toHaveBeenCalledWith({ balance: 1 });
     });
 
-    it('creates subscriptions on the shared API instance', () => {
+    it('creates subscriptions on the shared API instance', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
         const callback = jest.fn();
 
         const ws = createOfficialTraderWebSocket();
         ws.subscribeTicks('R_100', callback);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
 
         expect(api.subscribe).toHaveBeenCalledWith({ ticks: 'R_100' });
     });
 
-    it('exposes the generic subscribe interface used by official API hooks', () => {
+    it('exposes the generic subscribe interface used by official API hooks', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
         const ws = createOfficialTraderWebSocket();
@@ -265,6 +309,12 @@ describe('official DTrader shared-session adapter', () => {
         expect(api.subscribe).toHaveBeenCalledWith(request);
         expect(observable).toBeDefined();
         expect(typeof observable.subscribe).toBe('function');
+        const onData = jest.fn();
+        observable.subscribe(onData);
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(api.subscribe).toHaveBeenCalledWith(request);
     });
 
     it('notifies official DTrader stores when the shared session reconnects', () => {
@@ -280,10 +330,17 @@ describe('official DTrader shared-session adapter', () => {
         expect(onReconnect).toHaveBeenCalledTimes(1);
     });
 
-    it('fails closed when no TradeGrind session is connected', async () => {
+    it('fails closed with a bounded timeout when no TradeGrind session becomes ready', async () => {
+        jest.useFakeTimers();
         api_base.api = null;
+        connectionStatus$.next(CONNECTION_STATUS.UNKNOWN);
         const ws = createOfficialTraderWebSocket();
 
-        await expect(ws.send({ balance: 1 })).rejects.toThrow('TradeGrind Deriv session is not connected.');
+        const request = ws.send({ balance: 1 });
+        const assertion = expect(request).rejects.toThrow(
+            'Timed out waiting for the TradeGrind Deriv connection to become ready.'
+        );
+        await jest.advanceTimersByTimeAsync(10000);
+        await assertion;
     });
 });
