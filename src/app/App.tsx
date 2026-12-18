@@ -85,7 +85,7 @@ function App() {
                     if (response.access_token) {
                         cleanupURL();
                     } else if (response.error) {
-                        console.error('❌ Token exchange failed:', error);
+                        console.error('❌ Token exchange failed:', response.error);
                         console.error('Error description:', response.error_description);
                         // Clean up URL even on error
                         cleanupURL();
