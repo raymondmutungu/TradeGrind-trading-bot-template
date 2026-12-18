@@ -34,7 +34,7 @@ import { api_base } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS, connectionStatus$, isAuthorized$, isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
 import { createOfficialActiveSymbolsStoreAdapter } from './shared-active-symbols-adapter';
-import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
+import { createOfficialTraderWebSocket, isTradeGrindSocketReady, setDemoAccountPurchaseGuard } from './shared-session-adapter';
 import { resolveTranslationsCdnUrl } from './translations-config';
 import './official-trader.scss';
 
@@ -106,6 +106,21 @@ const OfficialDTrader = observer(() => {
         setUrlLanguage(language);
         passthrough.root_store.common.setPlatform();
     }, [passthrough, language]);
+
+    // SmartCharts gates chart initialization on common.is_socket_opened. The
+    // embedded DTrader shell does not own BinarySocket's onOpen callback, so
+    // mirror the actual TradeGrind connection state into its common store.
+    useEffect(() => {
+        const syncSocketState = () => {
+            passthrough.root_store.common.setIsSocketOpened(isTradeGrindSocketReady());
+        };
+        syncSocketState();
+        const subscription = connectionStatus$.subscribe(syncSocketState);
+        return () => {
+            subscription.unsubscribe();
+            passthrough.root_store.common.setIsSocketOpened(false);
+        };
+    }, [passthrough]);
 
     // Enforce Demo-only new purchases using the live TradeGrind account state.
     // The guard reads current values at click time, including after account switches.
