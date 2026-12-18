@@ -27,6 +27,22 @@ execFileSync(npm, ['ci', '--prefix', officialRoot], {
     stdio: 'inherit',
 });
 
+// Fail the build early if the pinned SmartCharts package does not contain
+// the Flutter runtime files that the browser loads from /js/dtrader-smartcharts/chart.
+const smartChartsChartRoot = path.join(
+    officialRoot,
+    'node_modules/@deriv-com/smartcharts-champion/dist/chart'
+);
+for (const asset of [
+    'canvaskit/chromium/canvaskit.js',
+    'canvaskit/chromium/canvaskit.wasm',
+    'main.dart.js',
+]) {
+    if (!existsSync(path.join(smartChartsChartRoot, asset))) {
+        throw new Error(`Pinned SmartCharts Flutter asset is missing: chart/${asset}`);
+    }
+}
+
 
 const patchSvgComponentImport = (relativeFile, componentName, svgImport, localImport) => {
     const file = path.join(officialRoot, relativeFile);
