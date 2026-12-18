@@ -1,6 +1,7 @@
 import { api_base } from '@/external/bot-skeleton';
 import SharedBinarySocket from './shared-binary-socket-bridge';
 import { setDemoAccountPurchaseGuard } from './shared-session-adapter';
+import { isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
@@ -23,7 +24,12 @@ const makeApi = () => ({
 });
 
 describe('official BinarySocket shared-session bridge', () => {
+    beforeEach(() => {
+        isAuthorizing$.next(false);
+    });
+
     afterEach(() => {
+        isAuthorizing$.next(false);
         api_base.api = null;
         setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
