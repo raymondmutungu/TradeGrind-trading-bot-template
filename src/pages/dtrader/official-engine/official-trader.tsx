@@ -116,9 +116,24 @@ const OfficialDTrader = observer(() => {
         };
 
         commonStore.setIsSocketOpened(connectionStatus$.getValue() === CONNECTION_STATUS.OPENED);
+        // Explicitly initialize the official DTrader market catalogue from the
+        // shared TradeGrind API. The official store can mount before the public
+        // socket is open; retry on OPENED/reconnect instead of leaving the whole
+        // trader in its skeleton state after the first rejected request.
+        const activeSymbolsStore = passthrough.root_store.active_symbols;
+        const initializeActiveSymbols = () => {
+            void activeSymbolsStore.setActiveSymbols().catch(error => {
+                console.warn('[DTrader] Shared active-symbol initialization failed; will retry when the connection opens:', error);
+            });
+        };
+        initializeActiveSymbols();
+
         const statusSubscription = connectionStatus$.subscribe(status => {
             commonStore.setIsSocketOpened(status === CONNECTION_STATUS.OPENED);
-            if (status === CONNECTION_STATUS.OPENED) void syncServerTime();
+            if (status === CONNECTION_STATUS.OPENED) {
+                void syncServerTime();
+                initializeActiveSymbols();
+            }
         });
         void syncServerTime();
         const interval = setInterval(() => void syncServerTime(), 30000);
