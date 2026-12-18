@@ -39,7 +39,7 @@ jobs:
         run: npm ci
 
       - name: Run test suite
-        run: npm test -- --ci --coverage=false
+        run: npm test
 
       - name: Type check
         run: npm run type-check
