@@ -57,4 +57,38 @@ patchSvgComponentImport(
     '../../../../../../../../src/pages/dtrader/official-engine/official-guide-icon'
 );
 
+
+const patchSourceText = (relativeFile, originalText, replacementText) => {
+    const file = path.join(officialRoot, relativeFile);
+    if (!existsSync(file)) {
+        throw new Error(`Pinned DTrader source file is missing: ${relativeFile}`);
+    }
+    const source = readFileSync(file, 'utf8');
+    if (source.includes(originalText)) {
+        writeFileSync(file, source.replace(originalText, replacementText));
+        console.log(`Patched DTrader portal bootstrap: ${relativeFile}`);
+    } else if (!source.includes(replacementText)) {
+        throw new Error(`Could not safely patch portal bootstrap in ${relativeFile}`);
+    }
+};
+
+patchSourceText(
+    'packages/trader/src/AppV2/Containers/AppShell/app-shell.tsx',
+    `const AppShell = observer(() => {`,
+    `const AppShell = observer(() => {
+    const [is_portal_ready, setIsPortalReady] = React.useState(false);
+    React.useEffect(() => {
+        setIsPortalReady(true);
+    }, []);`
+);
+patchSourceText(
+    'packages/trader/src/AppV2/Containers/AppShell/app-shell.tsx',
+    `<div className='app-shell__main-content'>
+                <Router />
+            </div>`,
+    `<div id='app_contents' className='app-shell__main-content'>
+                {is_portal_ready && <Router />}
+            </div>`
+);
+
 console.log('Official Deriv DTrader workspace dependencies are ready.');
