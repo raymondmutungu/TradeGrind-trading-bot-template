@@ -55,6 +55,22 @@ describe('official DTrader shared-session adapter', () => {
         await expect(ws.storage.contractsFor('R_100')).resolves.toEqual(response);
     });
 
+    it('exposes contractsFor on the root WebSocket interface used by the DTrader trade store', async () => {
+        const api = makeApi();
+        const response = {
+            contracts_for: {
+                available: [{ contract_type: 'CALL', underlying_symbol: 'R_100' }],
+                non_available: [],
+            },
+        };
+        api.storage.contractsFor.mockResolvedValue(response);
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        await expect(ws.contractsFor('R_100')).resolves.toEqual(response);
+        expect(api.storage.contractsFor).toHaveBeenCalledWith('R_100');
+    });
+
     it('returns the full Deriv contracts_for response when the SDK storage cache is absent', async () => {
         const api = makeApi();
         const response = {
