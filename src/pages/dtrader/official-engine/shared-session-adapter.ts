@@ -104,7 +104,7 @@ const waitForAuthorizationHandover = () => {
 
 const waitForActiveSymbolsSocket = () => {
     const api = getTradeGrindApi();
-    if (connectionStatus$.getValue() === CONNECTION_STATUS.OPENED && api.connection?.readyState === 1) {
+    if (api.connection?.readyState === 1) {
         return Promise.resolve();
     }
 
@@ -120,9 +120,7 @@ const waitForActiveSymbolsSocket = () => {
             () => finish(new Error('Timed out waiting for the Deriv connection to load market symbols.')),
             ACTIVE_SYMBOLS_SOCKET_TIMEOUT_MS
         );
-        const checkConnection = (status: string) => {
-            if (status !== CONNECTION_STATUS.OPENED) return;
-
+        const checkConnection = () => {
             try {
                 if (getTradeGrindApi().connection?.readyState === 1) finish();
             } catch (error) {
@@ -131,8 +129,9 @@ const waitForActiveSymbolsSocket = () => {
         };
 
         subscription.current = connectionStatus$.subscribe(checkConnection);
-        // Cover the race where the shared socket opens before the listener is installed.
-        checkConnection(connectionStatus$.getValue());
+        // The socket state is authoritative; connectionStatus$ can lag after the
+        // shared socket has already opened.
+        checkConnection();
     });
 };
 

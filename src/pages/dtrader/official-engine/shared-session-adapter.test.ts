@@ -104,7 +104,6 @@ describe('official DTrader shared-session adapter', () => {
     it('sends public active-symbol requests with the documented Deriv request shape', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
-        connectionStatus$.next(CONNECTION_STATUS.OPENED);
         const ws = createOfficialTraderWebSocket();
 
         await ws.activeSymbols('brief');
