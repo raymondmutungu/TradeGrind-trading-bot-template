@@ -32,6 +32,9 @@ type TDerivApi = {
     };
 };
 
+const ACTIVE_SYMBOLS_SOCKET_TIMEOUT_MS = 10000;
+const ACTIVE_SYMBOLS_RESPONSE_TIMEOUT_MS = 10000;
+
 /**
  * Returns the currently active TradeGrind API object.
  *
@@ -80,23 +83,76 @@ const waitForAuthorizationHandover = () => {
     if (!isAuthorizing$.getValue()) return Promise.resolve();
 
     return new Promise<void>((resolve, reject) => {
-        let subscription: { unsubscribe: () => void } | undefined;
+        const subscription: { current?: { unsubscribe: () => void } } = {};
         const timeout = setTimeout(() => {
-            subscription?.unsubscribe();
+            subscription.current?.unsubscribe();
             reject(new Error('Timed out waiting for the Deriv account session to finish connecting.'));
         }, 20000);
         const finish = () => {
             clearTimeout(timeout);
-            subscription?.unsubscribe();
+            subscription.current?.unsubscribe();
             resolve();
         };
-        subscription = isAuthorizing$.subscribe(isAuthorizing => {
+        subscription.current = isAuthorizing$.subscribe(isAuthorizing => {
             if (!isAuthorizing) finish();
         });
         // Close the check/subscribe race if authorization completed just
         // before the BehaviorSubject subscription was installed.
         if (!isAuthorizing$.getValue()) finish();
     });
+};
+
+const waitForActiveSymbolsSocket = () => {
+    const api = getTradeGrindApi();
+    if (connectionStatus$.getValue() === CONNECTION_STATUS.OPENED && api.connection?.readyState === 1) {
+        return Promise.resolve();
+    }
+
+    return new Promise<void>((resolve, reject) => {
+        const subscription: { current?: { unsubscribe: () => void } } = {};
+        const finish = (error?: Error) => {
+            clearTimeout(timeout);
+            subscription.current?.unsubscribe();
+            if (error) reject(error);
+            else resolve();
+        };
+        const timeout = setTimeout(
+            () => finish(new Error('Timed out waiting for the Deriv connection to load market symbols.')),
+            ACTIVE_SYMBOLS_SOCKET_TIMEOUT_MS
+        );
+        const checkConnection = (status: string) => {
+            if (status !== CONNECTION_STATUS.OPENED) return;
+
+            try {
+                if (getTradeGrindApi().connection?.readyState === 1) finish();
+            } catch (error) {
+                finish(error instanceof Error ? error : new Error(String(error)));
+            }
+        };
+
+        subscription.current = connectionStatus$.subscribe(checkConnection);
+        // Cover the race where the shared socket opens before the listener is installed.
+        checkConnection(connectionStatus$.getValue());
+    });
+};
+
+const sendActiveSymbolsRequest = async (request: Record<string, unknown>) => {
+    await waitForActiveSymbolsSocket();
+
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            getTradeGrindApi().send(request),
+            new Promise<never>((_, reject) => {
+                timeout = setTimeout(
+                    () => reject(new Error('Timed out waiting for Deriv market symbols.')),
+                    ACTIVE_SYMBOLS_RESPONSE_TIMEOUT_MS
+                );
+            }),
+        ]);
+    } finally {
+        if (timeout) clearTimeout(timeout);
+    }
 };
 
 const sendThroughTradeGrind = async (request: Record<string, unknown>) => {
@@ -111,6 +167,13 @@ const sendThroughTradeGrind = async (request: Record<string, unknown>) => {
     // on the temporary public socket while TradeGrind is exchanging OAuth and
     // replacing it with the selected account's authenticated socket.
     await waitForAuthorizationHandover();
+    // The DTrader active-symbol query runs as soon as its component mounts,
+    // which can be before TradeGrind's public socket has finished opening.
+    // Wait for that existing socket instead of leaving the market selector
+    // waiting on a request sent during the WebSocket handshake.
+    if (Object.prototype.hasOwnProperty.call(request, 'active_symbols')) {
+        return sendActiveSymbolsRequest(request);
+    }
     return getTradeGrindApi().send(request);
 };
 
