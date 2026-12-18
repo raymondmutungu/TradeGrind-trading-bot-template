@@ -26,7 +26,7 @@ import { FORM_ERROR_MESSAGES } from '../../../../vendor/dtrader-template/package
 import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src/AppV2/app';
 import { useStore } from '@/hooks/useStore';
 import { api_base } from '@/external/bot-skeleton';
-import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+import { CONNECTION_STATUS, connectionStatus$, isAuthorized$, isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialClientStoreAdapter } from './shared-client-store-adapter';
 import { createOfficialActiveSymbolsStoreAdapter } from './shared-active-symbols-adapter';
 import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
@@ -110,6 +110,62 @@ const OfficialDTrader = observer(() => {
         ),
         [client]
     );
+
+    // Temporary preview-only probe: inspect the existing shared Deriv socket and
+    // read-only catalogue requests without creating another session or enabling trades.
+    useEffect(() => {
+        if (window.location.hostname !== 'tradegrind-dtrader-pr41-preview.onrender.com') return;
+        const diagnosticWindow = window as any;
+        diagnosticWindow.__TG_DTRADER_DIAG__ = {
+            state: () => ({
+                apiExists: Boolean(api_base.api),
+                readyState: api_base.api?.connection?.readyState,
+                socketUrl: api_base.api?.connection?.url,
+                connectionStatus: connectionStatus$.getValue(),
+                isAuthorizing: isAuthorizing$.getValue(),
+                hasActiveSymbols: api_base.has_active_symbols,
+                activeSymbolCount: api_base.active_symbols?.length ?? 0,
+                activeSymbolsRequestPending: Boolean(api_base.active_symbols_promise),
+            }),
+            probe: async () => {
+                const api = api_base.api as any;
+                if (!api) return { error: 'TradeGrind API instance is not initialized' };
+                const request = async (label: string, payload: Record<string, unknown>) => {
+                    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                    try {
+                        const timeout = new Promise((_, reject) => {
+                            timeoutId = setTimeout(() => reject(new Error(label + ' timed out after 8 seconds')), 8000);
+                        });
+                        const response = await Promise.race([api.send(payload), timeout]);
+                        return { ok: true, response };
+                    } catch (error) {
+                        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+                    } finally {
+                        if (timeoutId) clearTimeout(timeoutId);
+                    }
+                };
+                const date = new Date().toISOString().slice(0, 10);
+                const [ping, activeSymbols, contractsFor, tradingTimes] = await Promise.all([
+                    request('ping', { ping: 1 }),
+                    request('active_symbols', { active_symbols: 'brief' }),
+                    request('contracts_for', { contracts_for: '1HZ100V' }),
+                    request('trading_times', { trading_times: date }),
+                ]);
+                const symbolCount = (activeSymbols as any)?.response?.active_symbols?.length ?? 0;
+                const contractCount = (contractsFor as any)?.response?.contracts_for?.available?.length ?? 0;
+                return {
+                    state: diagnosticWindow.__TG_DTRADER_DIAG__.state(),
+                    ping,
+                    activeSymbols: { ok: (activeSymbols as any).ok, count: symbolCount, error: (activeSymbols as any).error },
+                    contractsFor: { ok: (contractsFor as any).ok, count: contractCount, error: (contractsFor as any).error },
+                    tradingTimes: { ok: (tradingTimes as any).ok, hasMarkets: Boolean((tradingTimes as any)?.response?.trading_times), error: (tradingTimes as any).error },
+                };
+            },
+        };
+        return () => {
+            delete diagnosticWindow.__TG_DTRADER_DIAG__;
+        };
+    }, []);
 
     // Keep the official trader's clock synchronized from the same TradeGrind
     // API session; never start an additional socket for server time.
