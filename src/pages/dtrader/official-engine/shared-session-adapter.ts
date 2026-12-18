@@ -35,6 +35,35 @@ type TDerivApi = {
 const ACTIVE_SYMBOLS_SOCKET_TIMEOUT_MS = 10000;
 const ACTIVE_SYMBOLS_RESPONSE_TIMEOUT_MS = 10000;
 
+const recordPreviewTransportTrace = (
+    request: Record<string, unknown>,
+    startedAt: number,
+    response?: any,
+    error?: unknown
+) => {
+    if (typeof window === 'undefined' || window.location.hostname !== 'tradegrind-dtrader-pr41-preview.onrender.com') return;
+    const diagnosticWindow = window as any;
+    const trace = diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ ?? [];
+    trace.push({
+        timestamp: new Date().toISOString(),
+        request: {
+            type: Object.keys(request)[0] ?? 'unknown',
+            symbol: request.ticks_history ?? request.ticks,
+            count: request.count,
+            style: request.style,
+            granularity: request.granularity,
+            subscribe: request.subscribe,
+        },
+        elapsedMs: Date.now() - startedAt,
+        ok: !error,
+        responseType: response?.msg_type,
+        historyCount: response?.history?.prices?.length ?? response?.candles?.length ?? null,
+        error: error instanceof Error ? error.message : error ? String(error) : undefined,
+    });
+    if (trace.length > 100) trace.splice(0, trace.length - 100);
+    diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ = trace;
+};
+
 /**
  * Returns the currently active TradeGrind API object.
  *
@@ -363,7 +392,15 @@ const ws = {
                 if (Object.prototype.hasOwnProperty.call(request, 'buy')) return sendThroughTradeGrind(request);
                 await waitForAuthorizationHandover();
                 const api = await waitForTradeGrindSocket();
-                return api.storage?.send ? api.storage.send(request) : api.send(request);
+                const startedAt = Date.now();
+                try {
+                    const response = api.storage?.send ? await api.storage.send(request) : await api.send(request);
+                    recordPreviewTransportTrace(request, startedAt, response);
+                    return response;
+                } catch (error) {
+                    recordPreviewTransportTrace(request, startedAt, undefined, error);
+                    throw error;
+                }
             },
         },
         time: () => sendThroughTradeGrind({ time: 1 }),
