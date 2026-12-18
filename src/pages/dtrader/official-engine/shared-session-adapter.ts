@@ -58,6 +58,7 @@ const recordPreviewTransportTrace = (
         ok: !error,
         responseType: response?.msg_type,
         historyCount: response?.history?.prices?.length ?? response?.candles?.length ?? null,
+        historyTimesCount: response?.history?.times?.length ?? null,
         error: error instanceof Error ? error.message : error ? String(error) : undefined,
     });
     if (trace.length > 100) trace.splice(0, trace.length - 100);
@@ -237,14 +238,26 @@ const createDeferredSubscription = (request: Record<string, unknown>): TDerivSub
         let cancelled = false;
         let activeSubscription: { unsubscribe?: () => void } | undefined;
 
+        const subscriptionStartedAt = Date.now();
         void waitForAuthorizationHandover()
             .then(() => waitForTradeGrindSocket())
             .then(api => {
                 if (cancelled) return;
-                activeSubscription = api.subscribe(request).subscribe(onData, onError);
+                activeSubscription = api.subscribe(request).subscribe(
+                    response => {
+                        recordPreviewTransportTrace(request, Date.now(), response);
+                        onData(response);
+                    },
+                    response => {
+                        recordPreviewTransportTrace(request, Date.now(), undefined, response?.error ?? response);
+                        onError?.(response);
+                    }
+                );
+                recordPreviewTransportTrace(request, subscriptionStartedAt, { msg_type: 'subscription_created' });
             })
             .catch(error => {
                 if (cancelled) return;
+                recordPreviewTransportTrace(request, subscriptionStartedAt, undefined, error);
                 onError?.({
                     error: {
                         code: 'ConnectionUnavailable',
