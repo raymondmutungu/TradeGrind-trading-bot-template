@@ -231,24 +231,29 @@ const sendThroughTradeGrind = async (request: Record<string, unknown>) => {
         return blockedResponse;
     }
 
-    // Do not let official DTrader send catalogue, time or contract requests
-    // on the temporary public socket while TradeGrind is exchanging OAuth and
-    // replacing it with the selected account's authenticated socket.
-    await waitForAuthorizationHandover();
-    // The DTrader active-symbol query runs as soon as its component mounts,
-    // which can be before TradeGrind's public socket has finished opening.
-    // Wait for that existing socket instead of leaving the market selector
-    // waiting on a request sent during the WebSocket handshake.
-    if (Object.prototype.hasOwnProperty.call(request, 'active_symbols')) {
-        return sendActiveSymbolsRequest(request);
-    }
+    const startedAt = Date.now();
+    try {
+        // Do not let official DTrader send catalogue, time or contract requests
+        // on the temporary public socket while TradeGrind is exchanging OAuth.
+        await waitForAuthorizationHandover();
 
-    // contracts_for, trading_times, time and the other catalogue requests must
-    // use the same ready-socket gate as active_symbols. Previously only
-    // active_symbols waited for OPEN, so the first contract/time requests could
-    // be sent while APIBase was still replacing the public socket with Demo.
-    const api = await waitForTradeGrindSocket();
-    return api.send(request);
+        let response: any;
+        if (Object.prototype.hasOwnProperty.call(request, 'active_symbols')) {
+            response = await sendActiveSymbolsRequest(request);
+        } else {
+            // All requests use the current authenticated TradeGrind socket.
+            const api = await waitForTradeGrindSocket();
+            response = await api.send(request);
+        }
+
+        // Preview-only diagnostics: capture catalogue/time requests too, not
+        // just storage.send history requests. This does not alter API behavior.
+        recordPreviewTransportTrace(request, startedAt, response);
+        return response;
+    } catch (error) {
+        recordPreviewTransportTrace(request, startedAt, undefined, error);
+        throw error;
+    }
 };
 
 const createDeferredSubscription = (request: Record<string, unknown>): TDerivSubscription => ({
@@ -357,10 +362,18 @@ export const createOfficialTraderWebSocket = () => {
         }
         return response;
     };
-    const response = storage?.contractsFor
-        ? await storage.contractsFor(normalizedSymbol)
-        : await api.send({ contracts_for: normalizedSymbol });
-    return normalizeResponse(response);
+    const request = { contracts_for: normalizedSymbol };
+    const startedAt = Date.now();
+    try {
+        const response = storage?.contractsFor
+            ? await storage.contractsFor(normalizedSymbol)
+            : await api.send(request);
+        recordPreviewTransportTrace(request, startedAt, response);
+        return normalizeResponse(response);
+    } catch (error) {
+        recordPreviewTransportTrace(request, startedAt, undefined, error);
+        throw error;
+    }
 };
 
 const ws = {
