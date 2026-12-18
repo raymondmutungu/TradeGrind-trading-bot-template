@@ -345,8 +345,6 @@ const ws = {
             subscribe({ ticks: symbol }, callback),
         subscribeTicksHistory: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe(request, callback),
-        // DTrader calls WS.contractsFor directly as well as via storage.
-        contractsFor: getContractsFor,
         storage: {
             contractsFor: getContractsFor,
             has: async (request: Record<string, unknown>) => {
