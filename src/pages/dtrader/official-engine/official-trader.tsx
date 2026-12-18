@@ -14,7 +14,12 @@ import OfficialPortfolioStore from '../../../../vendor/dtrader-template/packages
 import OfficialContractReplayStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-replay-store';
 import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
 import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
-import { ChartBarrierStore, setUrlLanguage, setWebsocket, WS as sharedDTraderWS } from '@deriv/shared';
+// DTrader's stores read WS from their vendored @deriv/shared module. The
+// host application's @deriv/shared resolves to a different module instance,
+// so setting its singleton leaves DTrader's WS undefined.
+import { ChartBarrierStore } from '../../../../vendor/dtrader-template/packages/shared/src/utils/helpers/chart-barrier-store';
+import { setUrlLanguage } from '../../../../vendor/dtrader-template/packages/shared/src/utils/url/url';
+import { setWebsocket, WS as sharedDTraderWS } from '../../../../vendor/dtrader-template/packages/shared/src/services/ws-methods';
 // IMPORTANT: initialize the validation registry from the exact shared-package
 // module used by the pinned DTrader workspace. Importing this function from the
 // host application's @deriv/shared can initialize a second module instance,
