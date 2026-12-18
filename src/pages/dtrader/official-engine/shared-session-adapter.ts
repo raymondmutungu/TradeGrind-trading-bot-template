@@ -55,10 +55,14 @@ const recordPreviewTransportTrace = (
             subscribe: request.subscribe,
         },
         elapsedMs: Date.now() - startedAt,
-        ok: !error,
+        ok: !error && !response?.error,
         responseType: response?.msg_type,
         historyCount: response?.history?.prices?.length ?? response?.candles?.length ?? null,
         historyTimesCount: response?.history?.times?.length ?? null,
+        responseError: response?.error
+            ? { code: response.error.code, message: response.error.message }
+            : undefined,
+        echoRequest: response?.echo_req,
         error: error instanceof Error ? error.message : error ? (() => {
             try {
                 return JSON.stringify(error).slice(0, 1500);
