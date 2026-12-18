@@ -64,6 +64,11 @@ class APIBase {
     active_symbols_promise: Promise<any[] | undefined> | null = null;
     common_store: CommonStore | undefined;
     reconnection_attempts: number = 0;
+    private socketListeners: {
+        connection: TApiBaseApi['connection'];
+        open: () => void;
+        close: () => void;
+    } | null = null;
 
     // Constants for timeouts - extracted magic numbers for better maintainability
     private readonly ACTIVE_SYMBOLS_TIMEOUT_MS = 10000; // 10 seconds
@@ -160,10 +165,14 @@ class APIBase {
             }
         }
 
-        // Now proceed with normal authorization if we have an account_id
+        // Complete the account handover before any shared DTrader market-data
+        // request is allowed. Public sessions are also released from the
+        // initial authorizing state here.
         if (activeAccountId) {
             setIsAuthorizing(true);
             await this.authorizeAndSubscribe();
+        } else {
+            setIsAuthorizing(false);
         }
     }
 
@@ -186,17 +195,38 @@ class APIBase {
 
         if (!this.api || this.api?.connection.readyState !== 1 || force_create_connection) {
             if (this.api?.connection) {
+                const previousConnection = this.api.connection;
+                if (this.socketListeners?.connection === previousConnection) {
+                    previousConnection.removeEventListener('open', this.socketListeners.open);
+                    previousConnection.removeEventListener('close', this.socketListeners.close);
+                    this.socketListeners = null;
+                }
                 ApiHelpers.disposeInstance();
                 setConnectionStatus(CONNECTION_STATUS.CLOSED);
                 this.api.disconnect();
-                this.api.connection.removeEventListener('open', this.onsocketopen.bind(this));
-                this.api.connection.removeEventListener('close', this.onsocketclose.bind(this));
             }
 
-            this.api = await generateDerivApiInstance();
+            // Propagate forced reconnects to the singleton factory. This
+            // prevents APIBase from accidentally reusing a connection that
+            // the caller explicitly asked to replace.
+            this.api = await generateDerivApiInstance(force_create_connection);
 
-            this.api?.connection.addEventListener('open', this.onsocketopen.bind(this));
-            this.api?.connection.addEventListener('close', this.onsocketclose.bind(this));
+            const connection = this.api.connection;
+            const onOpen = () => {
+                // Ignore late events from a socket that has already been
+                // replaced by a newer TradeGrind account session.
+                if (this.api?.connection === connection) this.onsocketopen();
+            };
+            const onClose = () => {
+                if (this.api?.connection === connection) this.onsocketclose();
+            };
+            this.socketListeners = { connection, open: onOpen, close: onClose };
+            connection.addEventListener('open', onOpen);
+            connection.addEventListener('close', onClose);
+
+            // A reused WebSocket may already have opened before listeners were
+            // attached. Run the same handover path immediately in that case.
+            if (Number(connection.readyState) === 1) onOpen();
 
             // Store the current account ID used for this WebSocket connection
             // This will be used to check if we need to regenerate the connection when the tab becomes active
@@ -209,23 +239,9 @@ class APIBase {
             }
         }
 
-        // Public market data must load whenever there is no authorized session.
-        // A stale active_loginid/account_id in browser storage must not prevent
-        // disconnected users from receiving the public active-symbol catalogue.
-        if (!this.has_active_symbols && !this.is_authorized) {
-            // init() can run before the browser WebSocket opens. getActiveSymbols
-            // waits for that open event; absorb this background failure so it
-            // cannot become an unhandled rejection. DTrader can then retry via
-            // the shared active-symbol adapter.
-            this.active_symbols_promise = this.getActiveSymbols()
-                .then(() => undefined)
-                .catch(error => {
-                    this.active_symbols_promise = null;
-                    console.warn('[APIBase] Public active-symbol initialization failed; it can be retried:', error);
-                    return undefined;
-                });
-        }
-
+        // Market data is intentionally initialized only from onsocketopen(),
+        // after handleTokenExchangeIfNeeded() completes. Starting active_symbols
+        // here can race the public-to-authenticated OAuth socket replacement.
         this.initEventListeners();
 
         if (this.time_interval) clearInterval(this.time_interval);
@@ -386,7 +402,11 @@ class APIBase {
             if (this.has_active_symbols) {
                 this.toggleRunButton(false);
             } else {
-                this.active_symbols_promise = this.getActiveSymbols();
+                this.active_symbols_promise = this.getActiveSymbols().catch(error => {
+                    this.active_symbols_promise = null;
+                    console.warn('[APIBase] Active symbols will retry after the account connection is ready:', error);
+                    return undefined;
+                });
             }
             this.subscribe();
         } catch (e) {
