@@ -14,7 +14,12 @@ import OfficialPortfolioStore from '../../../../vendor/dtrader-template/packages
 import OfficialContractReplayStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-replay-store';
 import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
 import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
-import { ChartBarrierStore, initFormErrorMessages, setUrlLanguage, setWebsocket } from '@deriv/shared';
+import { ChartBarrierStore, setUrlLanguage, setWebsocket } from '@deriv/shared';
+// IMPORTANT: initialize the validation registry from the exact shared-package
+// module used by the pinned DTrader workspace. Importing this function from the
+// host application's @deriv/shared can initialize a second module instance,
+// leaving DTrader's own Validator registry undefined (getRuleObject('req')).
+import { initFormErrorMessages } from '../../../../vendor/dtrader-template/packages/shared/src/utils/validation/declarative-validation-rules';
 import { FORM_ERROR_MESSAGES } from '../../../../vendor/dtrader-template/packages/core/src/Constants/form-error-messages';
 // Import AppV2 directly: the package entry point wraps it in a lazy chunk loader
 // whose fallback is the persistent DTrader skeleton when the chunk fails to resolve.
@@ -83,11 +88,9 @@ const OfficialDTrader = observer(() => {
     const passthrough = useMemo(() => getPassthrough(client), [client]);
     const language = client.preferred_language || getInitialLanguage();
 
-    // We mount the official AppV2 directly to avoid its lazy wrapper, so
-    // reproduce the bootstrap side effects normally performed by core App:
-    // without initFormErrorMessages(), Validator.getRuleObject('req')
-    // dereferences an uninitialized pre-built validation-rule registry.
-    initFormErrorMessages(FORM_ERROR_MESSAGES);
+    // DTrader's Validator and its bootstrap must share the same module instance.
+    // FORM_ERROR_MESSAGES is a factory in this pinned TradeGrind vendor copy.
+    initFormErrorMessages(FORM_ERROR_MESSAGES());
     setWebsocket(passthrough.WS);
     const i18nInstance = useMemo(
         () => initializeI18n({ cdnUrl: resolveTranslationsCdnUrl(process.env.TRANSLATIONS_CDN_URL) }),
