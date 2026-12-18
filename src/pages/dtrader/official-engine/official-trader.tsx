@@ -126,6 +126,7 @@ const OfficialDTrader = observer(() => {
                 hasActiveSymbols: api_base.has_active_symbols,
                 activeSymbolCount: api_base.active_symbols?.length ?? 0,
                 activeSymbolsRequestPending: Boolean(api_base.active_symbols_promise),
+                transportTrace: diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ ?? [],
             }),
             probe: async () => {
                 const api = api_base.api as any;
@@ -162,6 +163,20 @@ const OfficialDTrader = observer(() => {
                 const date = new Date().toISOString().slice(0, 10);
                 const chartHistoryRequest = { ticks_history: '1HZ100V', count: 10, end: 'latest', style: 'ticks' };
                 const chartHistoryRequest1000 = { ticks_history: '1HZ100V', count: 1000, end: 'latest', style: 'ticks' };
+                const requestOfficialWs = async (label: string, action: () => Promise<any>) => {
+                    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                    try {
+                        const timeout = new Promise((_, reject) => {
+                            timeoutId = setTimeout(() => reject(new Error(label + ' timed out after 8 seconds')), 8000);
+                        });
+                        const response = await Promise.race([action(), timeout]);
+                        return { ok: true, response };
+                    } catch (error) {
+                        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+                    } finally {
+                        if (timeoutId) clearTimeout(timeoutId);
+                    }
+                };
                 const requestOfficialStorage = async () => {
                     let timeoutId: ReturnType<typeof setTimeout> | undefined;
                     try {
@@ -190,7 +205,7 @@ const OfficialDTrader = observer(() => {
                         if (timeoutId) clearTimeout(timeoutId);
                     }
                 };
-                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory, storageTicksHistory, officialStorageTicksHistory, officialStorageTicksHistory1000] = await Promise.all([
+                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory, storageTicksHistory, officialStorageTicksHistory, officialStorageTicksHistory1000, officialWsActiveSymbols, officialWsTradingTimes] = await Promise.all([
                     request('ping', { ping: 1 }),
                     request('active_symbols', { active_symbols: 'brief' }),
                     request('contracts_for', { contracts_for: '1HZ100V' }),
@@ -199,6 +214,8 @@ const OfficialDTrader = observer(() => {
                     requestStorage('storage ticks_history', chartHistoryRequest),
                     requestOfficialStorage(),
                     requestOfficialStorage1000(),
+                    requestOfficialWs('Official WS.activeSymbols', () => passthrough.WS.activeSymbols('brief')),
+                    requestOfficialWs('Official WS.tradingTimes', () => passthrough.WS.tradingTimes(date)),
                 ]);
                 const symbolCount = (activeSymbols as any)?.response?.active_symbols?.length ?? 0;
                 const contractCount = (contractsFor as any)?.response?.contracts_for?.available?.length ?? 0;
@@ -227,6 +244,16 @@ const OfficialDTrader = observer(() => {
                         ok: (officialStorageTicksHistory1000 as any).ok,
                         count: (officialStorageTicksHistory1000 as any)?.response?.history?.prices?.length ?? 0,
                         error: (officialStorageTicksHistory1000 as any).error,
+                    },
+                    officialWsActiveSymbols: {
+                        ok: (officialWsActiveSymbols as any).ok,
+                        count: (officialWsActiveSymbols as any)?.response?.active_symbols?.length ?? 0,
+                        error: (officialWsActiveSymbols as any).error,
+                    },
+                    officialWsTradingTimes: {
+                        ok: (officialWsTradingTimes as any).ok,
+                        hasMarkets: Boolean((officialWsTradingTimes as any)?.response?.trading_times),
+                        error: (officialWsTradingTimes as any).error,
                     },
                 };
             },
