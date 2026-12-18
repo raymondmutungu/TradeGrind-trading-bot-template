@@ -45,4 +45,5 @@ jobs:
         run: npm run type-check
 
       - name: Build production bundle
+        if: always()
         run: npm run build
