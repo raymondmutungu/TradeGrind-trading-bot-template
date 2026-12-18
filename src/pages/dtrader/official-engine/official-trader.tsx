@@ -14,7 +14,7 @@ import OfficialPortfolioStore from '../../../../vendor/dtrader-template/packages
 import OfficialContractReplayStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-replay-store';
 import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
 import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
-import { ChartBarrierStore, setUrlLanguage, setWebsocket } from '@deriv/shared';
+import { ChartBarrierStore, setUrlLanguage, setWebsocket, WS as sharedDTraderWS } from '@deriv/shared';
 // IMPORTANT: initialize the validation registry from the exact shared-package
 // module used by the pinned DTrader workspace. Importing this function from the
 // host application's @deriv/shared can initialize a second module instance,
@@ -119,6 +119,9 @@ const OfficialDTrader = observer(() => {
         diagnosticWindow.__TG_DTRADER_DIAG__ = {
             state: () => ({
                 apiExists: Boolean(api_base.api),
+                sharedWsExists: Boolean(sharedDTraderWS),
+                sharedWsMatchesPassthrough: sharedDTraderWS === passthrough.WS,
+                sharedWsKeys: sharedDTraderWS ? Object.keys(sharedDTraderWS) : [],
                 readyState: api_base.api?.connection?.readyState,
                 socketUrl: api_base.api?.connection?.url,
                 connectionStatus: connectionStatus$.getValue(),
@@ -229,7 +232,7 @@ const OfficialDTrader = observer(() => {
                         if (timeoutId) clearTimeout(timeoutId);
                     }
                 };
-                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory, storageTicksHistory, officialStorageTicksHistory, officialStorageTicksHistory1000, officialWsActiveSymbols, officialWsTradingTimes] = await Promise.all([
+                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory, storageTicksHistory, officialStorageTicksHistory, officialStorageTicksHistory1000, officialWsActiveSymbols, officialWsTradingTimes, sharedWsHistory, sharedWsActiveSymbols, sharedWsTradingTimes] = await Promise.all([
                     request('ping', { ping: 1 }),
                     request('active_symbols', { active_symbols: 'brief' }),
                     request('contracts_for', { contracts_for: '1HZ100V' }),
@@ -240,6 +243,9 @@ const OfficialDTrader = observer(() => {
                     requestOfficialStorage1000(),
                     requestOfficialWs('Official WS.activeSymbols', () => passthrough.WS.activeSymbols('brief')),
                     requestOfficialWs('Official WS.tradingTimes', () => passthrough.WS.tradingTimes(date)),
+                    requestOfficialWs('Shared WS.storage.send ticks_history', () => sharedDTraderWS.storage.send({ ...chartHistoryRequest1000 })),
+                    requestOfficialWs('Shared WS.activeSymbols', () => sharedDTraderWS.activeSymbols('brief')),
+                    requestOfficialWs('Shared WS.tradingTimes', () => sharedDTraderWS.tradingTimes(date)),
                 ]);
                 const symbolCount = (activeSymbols as any)?.response?.active_symbols?.length ?? 0;
                 const contractCount = (contractsFor as any)?.response?.contracts_for?.available?.length ?? 0;
@@ -278,6 +284,21 @@ const OfficialDTrader = observer(() => {
                         ok: (officialWsTradingTimes as any).ok,
                         hasMarkets: Boolean((officialWsTradingTimes as any)?.response?.trading_times),
                         error: (officialWsTradingTimes as any).error,
+                    },
+                    sharedWsHistory: {
+                        ok: (sharedWsHistory as any).ok,
+                        count: (sharedWsHistory as any)?.response?.history?.prices?.length ?? 0,
+                        error: (sharedWsHistory as any).error,
+                    },
+                    sharedWsActiveSymbols: {
+                        ok: (sharedWsActiveSymbols as any).ok,
+                        count: (sharedWsActiveSymbols as any)?.response?.active_symbols?.length ?? 0,
+                        error: (sharedWsActiveSymbols as any).error,
+                    },
+                    sharedWsTradingTimes: {
+                        ok: (sharedWsTradingTimes as any).ok,
+                        hasMarkets: Boolean((sharedWsTradingTimes as any)?.response?.trading_times),
+                        error: (sharedWsTradingTimes as any).error,
                     },
                 };
             },
