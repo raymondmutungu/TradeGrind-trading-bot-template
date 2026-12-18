@@ -1,12 +1,17 @@
 import { api_base } from '@/external/bot-skeleton';
+import {
+    CONNECTION_STATUS,
+    connectionStatus$,
+    isAuthorizing$,
+} from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
-import { CONNECTION_STATUS, connectionStatus$, isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
 }));
 
 const makeApi = () => ({
+    connection: { readyState: 1 },
     send: jest.fn().mockResolvedValue({ ok: true }),
     subscribe: jest.fn().mockReturnValue({
         subscribe: jest.fn().mockReturnValue({ unsubscribe: jest.fn() }),
@@ -27,7 +32,9 @@ describe('official DTrader shared-session adapter', () => {
     });
 
     afterEach(() => {
+        jest.useRealTimers();
         isAuthorizing$.next(false);
+        connectionStatus$.next(CONNECTION_STATUS.UNKNOWN);
         api_base.api = null;
         setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
@@ -97,12 +104,67 @@ describe('official DTrader shared-session adapter', () => {
     it('sends public active-symbol requests with the documented Deriv request shape', async () => {
         const api = makeApi();
         api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
         const ws = createOfficialTraderWebSocket();
 
         await ws.activeSymbols('brief');
 
         expect(api.send).toHaveBeenCalledWith({ active_symbols: 'brief' });
         expect(api.activeSymbols).not.toHaveBeenCalled();
+    });
+
+    it('waits for the shared socket to open before requesting market symbols', async () => {
+        const api = makeApi();
+        api.connection.readyState = 0;
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        const ws = createOfficialTraderWebSocket();
+
+        const request = ws.send({ active_symbols: 'brief' });
+        await Promise.resolve();
+        expect(api.send).not.toHaveBeenCalled();
+
+        api.connection.readyState = 1;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+
+        await expect(request).resolves.toEqual({ ok: true });
+        expect(api.send).toHaveBeenCalledWith({ active_symbols: 'brief' });
+    });
+
+    it('rejects a market-symbol request if the shared socket never opens', async () => {
+        jest.useFakeTimers();
+        const api = makeApi();
+        api.connection.readyState = 0;
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.CLOSED);
+        const ws = createOfficialTraderWebSocket();
+
+        const request = ws.send({ active_symbols: 'brief' });
+        const assertion = expect(request).rejects.toThrow(
+            'Timed out waiting for the Deriv connection to load market symbols.'
+        );
+        await Promise.resolve();
+        await jest.advanceTimersByTimeAsync(10000);
+
+        await assertion;
+        expect(api.send).not.toHaveBeenCalled();
+    });
+
+    it('rejects a market-symbol request if Deriv never responds', async () => {
+        jest.useFakeTimers();
+        const api = makeApi();
+        api.send.mockReturnValue(new Promise(() => {}));
+        api_base.api = api as unknown as typeof api_base.api;
+        connectionStatus$.next(CONNECTION_STATUS.OPENED);
+        const ws = createOfficialTraderWebSocket();
+
+        const request = ws.send({ active_symbols: 'brief' });
+        const assertion = expect(request).rejects.toThrow('Timed out waiting for Deriv market symbols.');
+        await jest.advanceTimersByTimeAsync(0);
+        expect(api.send).toHaveBeenCalledWith({ active_symbols: 'brief' });
+        await jest.advanceTimersByTimeAsync(10000);
+
+        await assertion;
     });
 
     it('returns a handled Deriv error instead of starting a purchase outside Demo', async () => {
