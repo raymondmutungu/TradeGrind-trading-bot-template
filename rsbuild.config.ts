@@ -163,7 +163,7 @@ export default defineConfig({
             },
             {
                 // DTrader references this animation from /public/videos/fire.lottie.
-                from: path.join(__dirname, 'vendor/dtrader-template/packages/trader/src/public/videos'),
+                from: path.join(__dirname, 'vendor/dtrader-template/packages/core/src/public/videos'),
                 to: 'public/videos',
             },
             { from: path.join(__dirname, 'public') },
