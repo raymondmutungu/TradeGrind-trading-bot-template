@@ -117,9 +117,7 @@ const OfficialDTrader = observer(() => {
 
         const syncServerTime = async () => {
             try {
-                const api = api_base.api;
-                if (!api) return;
-                const response = await api.send({ time: 1 }) as any;
+                const response = await passthrough.WS.time() as any;
                 if (active && Number.isFinite(Number(response?.time))) {
                     runInAction(() => commonStore.setServerTime(moment.unix(Number(response.time))));
                 }
