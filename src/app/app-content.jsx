@@ -24,7 +24,9 @@ import './app.scss';
 import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
 
-const API_CONNECTION_STARTUP_TIMEOUT_MS = 5000;
+// Show the workspace quickly; the public Deriv socket continues connecting in the background.
+const WORKSPACE_STARTUP_RELEASE_TIMEOUT_MS = 1500;
+const API_CONNECTION_WARNING_TIMEOUT_MS = 5000;
 const ACTIVE_SYMBOLS_WAIT_TIMEOUT_MS = 15000;
 const ACTIVE_SYMBOLS_FETCH_TIMEOUT_MS = 12000;
 
@@ -70,19 +72,32 @@ const AppContent = observer(() => {
         }
     }, [common, connectionStatus]);
 
-    // Release the workspace quickly if the public socket is slow or unavailable.
-    // Account authorization is still enforced separately by the purchase controls.
+    // Release the workspace after a short grace period instead of making the
+    // whole app wait up to five seconds for public market data.
+    // The Deriv socket continues connecting in the background; trade controls
+    // remain governed by their existing connection and authorization guards.
     useEffect(() => {
         if (connectionStatus === CONNECTION_STATUS.OPENED || is_api_initialized) return;
 
         const startupTimer = setTimeout(() => {
-            console.warn('[TradeGrind] Deriv connection did not open within the startup window.');
-            setHasStartupTimedOut(true);
+            console.info('[TradeGrind] Opening the workspace while the public Deriv connection continues in the background.');
             setIsApiInitialized(true);
-        }, API_CONNECTION_STARTUP_TIMEOUT_MS);
+        }, WORKSPACE_STARTUP_RELEASE_TIMEOUT_MS);
 
         return () => clearTimeout(startupTimer);
     }, [connectionStatus, is_api_initialized]);
+
+    // Keep the slower-connection warning independent from the early workspace
+    // release so users can still use the app while the socket is reconnecting.
+    useEffect(() => {
+        if (connectionStatus === CONNECTION_STATUS.OPENED || hasStartupTimedOut) return;
+
+        const warningTimer = setTimeout(() => {
+            setHasStartupTimedOut(true);
+        }, API_CONNECTION_WARNING_TIMEOUT_MS);
+
+        return () => clearTimeout(warningTimer);
+    }, [connectionStatus, hasStartupTimedOut]);
 
     const { current_language } = common;
     const html = document.documentElement;
