@@ -59,7 +59,13 @@ const recordPreviewTransportTrace = (
         responseType: response?.msg_type,
         historyCount: response?.history?.prices?.length ?? response?.candles?.length ?? null,
         historyTimesCount: response?.history?.times?.length ?? null,
-        error: error instanceof Error ? error.message : error ? String(error) : undefined,
+        error: error instanceof Error ? error.message : error ? (() => {
+            try {
+                return JSON.stringify(error).slice(0, 1500);
+            } catch {
+                return String(error);
+            }
+        })() : undefined,
     });
     if (trace.length > 100) trace.splice(0, trace.length - 100);
     diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ = trace;
