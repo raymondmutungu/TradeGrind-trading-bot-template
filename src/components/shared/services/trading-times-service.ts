@@ -145,15 +145,26 @@ class TradingTimesService {
      */
     private async fetchTradingTimes(): Promise<CachedTradingTimes> {
         try {
-            // Add timeout to prevent hanging
-            const timeout = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error('Trading times fetch timeout')), this.FETCH_TIMEOUT_MS)
-            );
-
+            // Wait for the OAuth handover and socket open first. The API
+            // response timeout must measure only the request, not the time
+            // spent waiting for the connection to become usable.
             const api = await this.waitForSessionReady();
             const tradingTimesPromise = api.send({ trading_times: new Date().toISOString().split('T')[0] });
 
-            const apiResult = await Promise.race([tradingTimesPromise, timeout]);
+            let timeoutId: ReturnType<typeof setTimeout> | undefined;
+            const timeout = new Promise<never>((_, reject) => {
+                timeoutId = setTimeout(
+                    () => reject(new Error('Trading times fetch timeout')),
+                    this.FETCH_TIMEOUT_MS
+                );
+            });
+
+            let apiResult: unknown;
+            try {
+                apiResult = await Promise.race([tradingTimesPromise, timeout]);
+            } finally {
+                if (timeoutId) clearTimeout(timeoutId);
+            }
 
             const { trading_times, error } = apiResult as TradingTimesApiResponse;
 
