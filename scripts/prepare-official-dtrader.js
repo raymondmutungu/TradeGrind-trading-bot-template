@@ -107,4 +107,66 @@ patchSourceText(
             </div>`
 );
 
+// Preview-only diagnostics for the pinned SmartCharts chart initialization path.
+patchSourceText(
+    'packages/trader/src/AppV2/Containers/Chart/trade-chart.tsx',
+    "    const barriers: ChartBarrierStore[] = main_barrier ? [main_barrier, ...extra_barriers] : extra_barriers;",
+    `    if (typeof window !== 'undefined') {
+        (window as any).__TG_SMARTCHART_DIAG__ = {
+            symbol,
+            activeSymbolCount: chartData?.activeSymbols?.length || 0,
+            hasSymbol: Boolean(chartData?.activeSymbols?.some((item: any) => item.symbol === symbol)),
+            sampleSymbols: (chartData?.activeSymbols || []).slice(0, 12).map((item: any) => item.symbol),
+            isLoading,
+            error: error?.message || null,
+            isSocketOpened: is_socket_opened,
+            currentLanguage: current_language,
+        };
+    }
+    const tracedGetQuotes = React.useCallback(async (params: any) => {
+        const startedAt = Date.now();
+        try {
+            const result = await getQuotes(params);
+            if (typeof window !== 'undefined') {
+                const target = window as any;
+                target.__TG_SMARTCHART_QUOTE_REQUESTS__ = [
+                    ...(target.__TG_SMARTCHART_QUOTE_REQUESTS__ || []),
+                    { params, startedAt, completedAt: Date.now(), ok: true, historyCount: result?.history?.prices?.length || 0, candleCount: result?.candles?.length || 0 },
+                ].slice(-30);
+            }
+            return result;
+        } catch (error) {
+            if (typeof window !== 'undefined') {
+                const target = window as any;
+                target.__TG_SMARTCHART_QUOTE_REQUESTS__ = [
+                    ...(target.__TG_SMARTCHART_QUOTE_REQUESTS__ || []),
+                    { params, startedAt, completedAt: Date.now(), ok: false, error: (error as Error)?.message || String(error) },
+                ].slice(-30);
+            }
+            throw error;
+        }
+    }, [getQuotes]);
+    const tracedSubscribeQuotes = React.useCallback((params: any, callback: any) => {
+        if (typeof window !== 'undefined') {
+            const target = window as any;
+            target.__TG_SMARTCHART_SUBSCRIBE_REQUESTS__ = [
+                ...(target.__TG_SMARTCHART_SUBSCRIBE_REQUESTS__ || []),
+                { params, at: Date.now() },
+            ].slice(-30);
+        }
+        return subscribeQuotes(params, callback);
+    }, [subscribeQuotes]);
+    const barriers: ChartBarrierStore[] = main_barrier ? [main_barrier, ...extra_barriers] : extra_barriers;`
+);
+patchSourceText(
+    'packages/trader/src/AppV2/Containers/Chart/trade-chart.tsx',
+    '                getQuotes={getQuotes}',
+    '                getQuotes={tracedGetQuotes}'
+);
+patchSourceText(
+    'packages/trader/src/AppV2/Containers/Chart/trade-chart.tsx',
+    '                subscribeQuotes={subscribeQuotes}',
+    '                subscribeQuotes={tracedSubscribeQuotes}'
+);
+
 console.log('Official Deriv DTrader workspace dependencies are ready.');
