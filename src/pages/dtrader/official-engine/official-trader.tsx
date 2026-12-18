@@ -15,7 +15,9 @@ import OfficialContractReplayStore from '../../../../vendor/dtrader-template/pac
 import OfficialContractTradeStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/contract-trade-store';
 import OfficialTradersHubStore from '../../../../vendor/dtrader-template/packages/core/src/Stores/traders-hub-store';
 import { ChartBarrierStore } from '@deriv/shared';
-import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src';
+// Import AppV2 directly: the package entry point wraps it in a lazy chunk loader
+// whose fallback is the persistent DTrader skeleton when the chunk fails to resolve.
+import OfficialTrader from '../../../../vendor/dtrader-template/packages/trader/src/AppV2/app';
 import { useStore } from '@/hooks/useStore';
 import { api_base } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS, connectionStatus$, isAuthorized$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
