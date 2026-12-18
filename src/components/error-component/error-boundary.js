@@ -9,15 +9,27 @@ class ErrorBoundary extends React.Component {
     }
 
     componentDidCatch = (error, info) => {
+        console.error('[TradeGrind ErrorBoundary] Unhandled application error:', error, info);
         if (window.TrackJS) window.TrackJS.console.log(this.props.root_store);
-
-        this.setState({
-            hasError: true,
-            error,
-            info,
-        });
+        this.setState({ hasError: true, error, info });
     };
-    render = () => (this.state.hasError ? <ErrorComponent should_show_refresh={true} /> : this.props.children);
+
+    render = () => {
+        if (!this.state.hasError) return this.props.children;
+        const isPreview = window.location.hostname === 'tradegrind-dtrader-pr41-preview.onrender.com';
+        const diagnostic = this.state.error?.stack || this.state.error?.message || String(this.state.error || 'Unknown render error');
+        return (
+            <>
+                <ErrorComponent should_show_refresh={true} />
+                {isPreview && (
+                    <pre data-testid='tg-preview-error-diagnostic' style={{ position: 'fixed', zIndex: 100000, left: 8, right: 8, bottom: 8, maxHeight: '40vh', overflow: 'auto', padding: 12, background: '#fff', color: '#8b0000', border: '1px solid #8b0000', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>
+                        {diagnostic}
+                        {this.state.info?.componentStack ? '\n\nComponent stack:' + this.state.info.componentStack : ''}
+                    </pre>
+                )}
+            </>
+        );
+    };
 }
 
 ErrorBoundary.propTypes = {
