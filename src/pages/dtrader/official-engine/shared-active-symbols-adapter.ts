@@ -3,6 +3,8 @@
  * core-store contract. It reuses APIBase's in-flight request so mounting
  * DTrader cannot start a competing active_symbols request or another socket.
  */
+import { isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+
 type TTradeGrindActiveSymbols = {
     active_symbols?: Array<Record<string, unknown>>;
     has_active_symbols?: boolean;
@@ -24,6 +26,28 @@ export const createOfficialActiveSymbolsStoreAdapter = (api: TTradeGrindActiveSy
             if (pending) return pending;
 
             const initialize = async (): Promise<void> => {
+                // Do not start DTrader's shared catalogue request on the
+                // temporary public socket while OAuth is replacing it with
+                // the selected account connection.
+                if (isAuthorizing$.getValue()) {
+                    await new Promise<void>((resolve, reject) => {
+                        let subscription: { unsubscribe: () => void } | undefined;
+                        const timeout = setTimeout(() => {
+                            subscription?.unsubscribe();
+                            reject(new Error('Timed out waiting for the Deriv account session to finish connecting.'));
+                        }, 20000);
+                        const finish = () => {
+                            clearTimeout(timeout);
+                            subscription?.unsubscribe();
+                            resolve();
+                        };
+                        subscription = isAuthorizing$.subscribe(isAuthorizing => {
+                            if (!isAuthorizing) finish();
+                        });
+                        if (!isAuthorizing$.getValue()) finish();
+                    });
+                }
+
                 // TradeGrind may already be fetching symbols during
                 // authorization. Reuse that request whenever it is current.
                 let latestRequest = api.active_symbols_promise ?? api.getActiveSymbols();

@@ -1,6 +1,6 @@
 import { api_base } from '@/external/bot-skeleton';
 import { createOfficialTraderWebSocket, setDemoAccountPurchaseGuard } from './shared-session-adapter';
-import { CONNECTION_STATUS, connectionStatus$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+import { CONNECTION_STATUS, connectionStatus$, isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 jest.mock('@/external/bot-skeleton', () => ({
     api_base: { api: null },
@@ -16,16 +16,71 @@ const makeApi = () => ({
     forgetAll: jest.fn().mockResolvedValue({}),
     expectResponse: jest.fn().mockResolvedValue({}),
     storage: {
-        contractsFor: jest.fn().mockResolvedValue({ contracts_for: [] }),
+        contractsFor: jest.fn().mockResolvedValue({ contracts_for: { available: [], non_available: [] } }),
         send: jest.fn().mockResolvedValue({ ok: true }),
     },
 });
 
 describe('official DTrader shared-session adapter', () => {
+    beforeEach(() => {
+        isAuthorizing$.next(false);
+    });
+
     afterEach(() => {
+        isAuthorizing$.next(false);
         api_base.api = null;
         setDemoAccountPurchaseGuard(() => false);
         jest.clearAllMocks();
+    });
+
+    it('preserves the full contracts_for response expected by official DTrader', async () => {
+        const api = makeApi();
+        const response = {
+            contracts_for: {
+                available: [{ contract_type: 'CALL', underlying_symbol: 'R_100' }],
+                non_available: [],
+            },
+        };
+        api.storage.contractsFor.mockResolvedValue(response);
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        await expect(ws.storage.contractsFor('R_100')).resolves.toEqual(response);
+    });
+
+    it('returns the full Deriv contracts_for response when the SDK storage cache is absent', async () => {
+        const api = makeApi();
+        const response = {
+            contracts_for: {
+                available: [{ contract_type: 'PUT', underlying_symbol: 'R_50' }],
+                non_available: [],
+            },
+        };
+        api.send.mockResolvedValue(response);
+        delete (api as any).storage.contractsFor;
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        await expect(ws.storage.contractsFor('R_50')).resolves.toEqual(response);
+        expect(api.send).toHaveBeenCalledWith({ contracts_for: 'R_50' });
+    });
+
+    it('waits for OAuth account-session handover before requesting contract definitions', async () => {
+        const api = makeApi();
+        const response = {
+            contracts_for: { available: [{ contract_type: 'CALL' }], non_available: [] },
+        };
+        api.storage.contractsFor.mockResolvedValue(response);
+        api_base.api = api as unknown as typeof api_base.api;
+        const ws = createOfficialTraderWebSocket();
+
+        isAuthorizing$.next(true);
+        const request = ws.storage.contractsFor('R_100');
+        expect(api.storage.contractsFor).not.toHaveBeenCalled();
+
+        isAuthorizing$.next(false);
+        await expect(request).resolves.toEqual(response);
+        expect(api.storage.contractsFor).toHaveBeenCalledWith('R_100');
     });
 
     it('routes trading requests through the existing TradeGrind API instance', async () => {
@@ -164,10 +219,10 @@ describe('official DTrader shared-session adapter', () => {
         expect(onReconnect).toHaveBeenCalledTimes(1);
     });
 
-    it('fails closed when no TradeGrind session is connected', () => {
+    it('fails closed when no TradeGrind session is connected', async () => {
         api_base.api = null;
         const ws = createOfficialTraderWebSocket();
 
-        expect(() => ws.send({ balance: 1 })).toThrow('TradeGrind Deriv session is not connected.');
+        await expect(ws.send({ balance: 1 })).rejects.toThrow('TradeGrind Deriv session is not connected.');
     });
 });

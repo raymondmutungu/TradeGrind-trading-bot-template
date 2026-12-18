@@ -7,7 +7,7 @@
  * a TradeGrind reconnect/account-session replacement is picked up automatically.
  */
 import { api_base } from '@/external/bot-skeleton';
-import { CONNECTION_STATUS, connectionStatus$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+import { CONNECTION_STATUS, connectionStatus$, isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
 
 type TDerivSubscription = {
     subscribe: (
@@ -76,13 +76,41 @@ export const getDemoOnlyPurchaseErrorResponse = (request: Record<string, unknown
     };
 };
 
-const sendThroughTradeGrind = (request: Record<string, unknown>) => {
+const waitForAuthorizationHandover = () => {
+    if (!isAuthorizing$.getValue()) return Promise.resolve();
+
+    return new Promise<void>((resolve, reject) => {
+        let subscription: { unsubscribe: () => void } | undefined;
+        const timeout = setTimeout(() => {
+            subscription?.unsubscribe();
+            reject(new Error('Timed out waiting for the Deriv account session to finish connecting.'));
+        }, 20000);
+        const finish = () => {
+            clearTimeout(timeout);
+            subscription?.unsubscribe();
+            resolve();
+        };
+        subscription = isAuthorizing$.subscribe(isAuthorizing => {
+            if (!isAuthorizing) finish();
+        });
+        // Close the check/subscribe race if authorization completed just
+        // before the BehaviorSubject subscription was installed.
+        if (!isAuthorizing$.getValue()) finish();
+    });
+};
+
+const sendThroughTradeGrind = async (request: Record<string, unknown>) => {
     const blockedResponse = getDemoOnlyPurchaseErrorResponse(request);
     if (blockedResponse) {
         // Resolve a normal Deriv-shaped error so the official TradeStore can
         // clear its loading state without ever sending a Real-account purchase.
-        return Promise.resolve(blockedResponse);
+        return blockedResponse;
     }
+
+    // Do not let official DTrader send catalogue, time or contract requests
+    // on the temporary public socket while TradeGrind is exchanging OAuth and
+    // replacing it with the selected account's authenticated socket.
+    await waitForAuthorizationHandover();
     return getTradeGrindApi().send(request);
 };
 
@@ -99,7 +127,7 @@ export const createOfficialTraderWebSocket = () => {
     // request object in some SDK builds, while this adapter passes a string.
     // Sending the documented request shape also matches APIBase.getActiveSymbols.
     const activeSymbols = (mode: 'brief' | 'full' | 'string' = 'brief') =>
-        getTradeGrindApi().send({ active_symbols: mode });
+        sendThroughTradeGrind({ active_symbols: mode });
 
     const subscribeProposalOpenContract = (contract_id: number | null, callback: (response: any) => void) =>
         subscribe(
@@ -163,24 +191,34 @@ export const createOfficialTraderWebSocket = () => {
         subscribeTicksHistory: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe(request, callback),
         storage: {
-            contractsFor: (symbol: string) => {
+            contractsFor: async (symbol: string) => {
+                // Wait before even reading the optional SDK cache: it can be
+                // backed by the same socket that OAuth is replacing.
+                await waitForAuthorizationHandover();
                 const storage = getTradeGrindApi().storage;
                 // DerivAPIBasic used by TradeGrind does not always expose the
                 // higher-level storage cache used by the standalone DTrader
                 // app. Fall back to the documented contracts_for API request
                 // through the same authenticated TradeGrind socket.
-                if (storage?.contractsFor) return storage.contractsFor(symbol);
-                return getTradeGrindApi().send({ contracts_for: symbol }).then((response: any) => {
-                    if (response?.error) throw new Error(response.error.message || 'Unable to load contract definitions.');
-                    const availableContracts = response?.contracts_for?.available;
-                    if (!Array.isArray(availableContracts)) {
-                        throw new Error('Deriv returned an invalid contracts_for response.');
+                const normalizeResponse = (response: any) => {
+                    // Official DTrader's storage contract is the complete
+                    // Deriv response: { contracts_for: { available, ... } }.
+                    // Some TradeGrind SDK builds expose only the available
+                    // array, so normalize that legacy shape at this boundary.
+                    if (Array.isArray(response)) {
+                        return { contracts_for: { available: response, non_available: [] } };
                     }
-                    // Match TradeGrind ContractsFor.getContractsFor(): callers
-                    // expect the available-contract array, not the enclosing
-                    // contracts_for response object.
-                    return availableContracts.filter((contract: any) => !contract?.start_type || contract.start_type !== 'forward');
-                });
+                    if (Array.isArray(response?.contracts_for?.available)) return response;
+                    if (Array.isArray(response?.available)) {
+                        return { ...response, contracts_for: response };
+                    }
+                    return response;
+                };
+
+                const response = storage?.contractsFor
+                    ? await storage.contractsFor(symbol)
+                    : await getTradeGrindApi().send({ contracts_for: symbol });
+                return normalizeResponse(response);
             },
             has: (request: Record<string, unknown>) => {
                 const storage = getTradeGrindApi().storage;
@@ -197,12 +235,12 @@ export const createOfficialTraderWebSocket = () => {
                 return storage?.send ? (Object.prototype.hasOwnProperty.call(request, 'buy') ? sendThroughTradeGrind(request) : storage.send(request)) : sendThroughTradeGrind(request);
             },
         },
-        time: () => getTradeGrindApi().send({ time: 1 }),
+        time: () => sendThroughTradeGrind({ time: 1 }),
         profitTable: (limit?: number, offset?: number, date_boundaries?: Record<string, unknown>) =>
             getTradeGrindApi().send({ profit_table: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(date_boundaries || {}) }),
         statement: (limit?: number, offset?: number, properties?: Record<string, unknown>) =>
             getTradeGrindApi().send({ statement: 1, description: 1, ...(limit !== undefined ? { limit } : {}), ...(offset !== undefined ? { offset } : {}), ...(properties || {}) }),
-        tradingTimes: (date: string) => getTradeGrindApi().send({ trading_times: date }),
+        tradingTimes: (date: string) => sendThroughTradeGrind({ trading_times: date }),
         wait: (...responses: string[]) => getTradeGrindApi().expectResponse(...responses),
         dispose: () => {
             connectionStatusSubscription?.unsubscribe();

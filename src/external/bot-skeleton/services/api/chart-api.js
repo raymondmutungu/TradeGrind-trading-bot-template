@@ -4,24 +4,14 @@ class ChartAPI {
     api;
     chart_active_symbols = null; // Separate variable for chart-specific symbols
 
-    onsocketclose() {
-        this.reconnectIfNotConnected();
-    }
-
+    // APIBase owns the shared Deriv socket and is the only component allowed
+    // to reconnect it. ChartAPI merely refreshes its reference when APIBase
+    // finishes initialization; a second close listener here used to race
+    // APIBase.init(true) and create competing reconnect attempts.
     init = async (force_create_connection = false) => {
-        if (!this.api || force_create_connection) {
-            if (this.api?.connection) {
-                this.api.disconnect();
-                this.api.connection.removeEventListener('close', this.onsocketclose.bind(this));
-            }
+        const readyState = Number(this.api?.connection?.readyState);
+        if (!this.api || force_create_connection || readyState > 1) {
             this.api = await generateDerivApiInstance();
-            this.api?.connection.addEventListener('close', this.onsocketclose.bind(this));
-
-            // Intercept the send method to filter active_symbols responses for chart
-            // this.interceptApiCalls();
-
-            // Force inject symbols after a short delay to ensure api_base is ready
-            // this.forceInjectSymbols();
         }
         this.getTime();
     };
@@ -29,16 +19,13 @@ class ChartAPI {
     getTime() {
         if (!this.time_interval) {
             this.time_interval = setInterval(() => {
-                this.api.send({ time: 1 });
+                if (Number(this.api?.connection?.readyState) !== 1) return;
+                this.api.send({ time: 1 }).catch(error => {
+                    console.warn('[ChartAPI] Server-time refresh failed during reconnect:', error);
+                });
             }, 30000);
         }
     }
-
-    reconnectIfNotConnected = () => {
-        if (this.api?.connection?.readyState && this.api?.connection?.readyState > 1) {
-            this.init(true);
-        }
-    };
 
     // /**
     //  * Intercept API calls to filter active_symbols responses specifically for chart
