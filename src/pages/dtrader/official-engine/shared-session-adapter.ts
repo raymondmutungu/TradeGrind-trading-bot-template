@@ -191,7 +191,10 @@ export const createOfficialTraderWebSocket = () => {
         subscribeTicksHistory: (request: Record<string, unknown>, callback: (response: any) => void) =>
             subscribe(request, callback),
         storage: {
-            contractsFor: (symbol: string) => {
+            contractsFor: async (symbol: string) => {
+                // Wait before even reading the optional SDK cache: it can be
+                // backed by the same socket that OAuth is replacing.
+                await waitForAuthorizationHandover();
                 const storage = getTradeGrindApi().storage;
                 // DerivAPIBasic used by TradeGrind does not always expose the
                 // higher-level storage cache used by the standalone DTrader
@@ -212,10 +215,10 @@ export const createOfficialTraderWebSocket = () => {
                     return response;
                 };
 
-                if (storage?.contractsFor) {
-                    return storage.contractsFor(symbol).then(normalizeResponse);
-                }
-                return sendThroughTradeGrind({ contracts_for: symbol }).then(normalizeResponse);
+                const response = storage?.contractsFor
+                    ? await storage.contractsFor(symbol)
+                    : await getTradeGrindApi().send({ contracts_for: symbol });
+                return normalizeResponse(response);
             },
             has: (request: Record<string, unknown>) => {
                 const storage = getTradeGrindApi().storage;
