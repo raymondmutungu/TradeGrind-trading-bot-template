@@ -291,9 +291,7 @@ describe('official DTrader shared-session adapter', () => {
 
         const ws = createOfficialTraderWebSocket();
         ws.subscribeTicks('R_100', callback);
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
+        await new Promise(resolve => setTimeout(resolve, 0));
 
         expect(api.subscribe).toHaveBeenCalledWith({ ticks: 'R_100' });
     });
@@ -306,14 +304,12 @@ describe('official DTrader shared-session adapter', () => {
 
         const observable = ws.subscribe(request);
 
-        expect(api.subscribe).toHaveBeenCalledWith(request);
+        expect(api.subscribe).not.toHaveBeenCalled();
         expect(observable).toBeDefined();
         expect(typeof observable.subscribe).toBe('function');
         const onData = jest.fn();
         observable.subscribe(onData);
-        await Promise.resolve();
-        await Promise.resolve();
-        await Promise.resolve();
+        await new Promise(resolve => setTimeout(resolve, 0));
         expect(api.subscribe).toHaveBeenCalledWith(request);
     });
 
