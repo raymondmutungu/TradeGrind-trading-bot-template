@@ -24,7 +24,7 @@ import './app.scss';
 import 'react-toastify/dist/ReactToastify.css';
 import '../components/bot-notification/bot-notification.scss';
 
-const API_CONNECTION_STARTUP_TIMEOUT_MS = 12000;
+const API_CONNECTION_STARTUP_TIMEOUT_MS = 5000;
 const ACTIVE_SYMBOLS_WAIT_TIMEOUT_MS = 15000;
 const ACTIVE_SYMBOLS_FETCH_TIMEOUT_MS = 12000;
 
@@ -70,8 +70,8 @@ const AppContent = observer(() => {
         }
     }, [common, connectionStatus]);
 
-    // Never leave the whole workspace behind an infinite connection spinner.
-    // A late or unavailable Deriv socket should produce a usable shell with a retry action.
+    // Release the workspace quickly if the public socket is slow or unavailable.
+    // Account authorization is still enforced separately by the purchase controls.
     useEffect(() => {
         if (connectionStatus === CONNECTION_STATUS.OPENED || is_api_initialized) return;
 
