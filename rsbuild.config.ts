@@ -93,16 +93,6 @@ export default defineConfig({
                 './src/pages/dtrader/official-engine/official-smartchart-index.ts'
             ),
             AppV2: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/AppV2'),
-            // Map SVGs imported as React components by the pinned DTrader source.
-            // Rsbuild's default asset handling emits URLs, which React cannot render as tags.
-            'Assets/SvgComponents/ic-grid.svg': path.resolve(
-                __dirname,
-                './src/pages/dtrader/official-engine/official-grid-icon.tsx'
-            ),
-            'Assets/SvgComponents/trade_explanations/img-guide.svg': path.resolve(
-                __dirname,
-                './src/pages/dtrader/official-engine/official-guide-icon.tsx'
-            ),
             Assets: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/Assets'),
             Fonts: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/fonts'),
             Images: path.resolve(__dirname, './vendor/dtrader-template/packages/trader/src/public/images'),
