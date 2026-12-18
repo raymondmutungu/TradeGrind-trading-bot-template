@@ -288,6 +288,14 @@ const subscribe = (request: Record<string, unknown>, callback: (response: any) =
  * Implements the WS surface consumed by @deriv/trader using the already
  * authenticated TradeGrind DerivAPIBasic instance.
  */
+/**
+ * True only when TradeGrind's current API instance and connection-status
+ * stream both agree that the shared WebSocket is open.
+ */
+export const isTradeGrindSocketReady = (): boolean =>
+    connectionStatus$.getValue() === CONNECTION_STATUS.OPENED &&
+    (api_base.api as any)?.connection?.readyState === 1;
+
 export const createOfficialTraderWebSocket = () => {
     // DerivAPIBasic exposes the stable request interface through send().
     // Do not call api.activeSymbols(mode): that convenience method expects a
