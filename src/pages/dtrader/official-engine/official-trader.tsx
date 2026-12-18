@@ -87,7 +87,6 @@ const OfficialDTrader = observer(() => {
     // reproduce the bootstrap side effects normally performed by core App:
     // without initFormErrorMessages(), Validator.getRuleObject('req')
     // dereferences an uninitialized pre-built validation-rule registry.
-    setUrlLanguage(language);
     initFormErrorMessages(FORM_ERROR_MESSAGES);
     setWebsocket(passthrough.WS);
     const i18nInstance = useMemo(
@@ -96,8 +95,9 @@ const OfficialDTrader = observer(() => {
     );
 
     useEffect(() => {
+        setUrlLanguage(language);
         passthrough.root_store.common.setPlatform();
-    }, [passthrough]);
+    }, [passthrough, language]);
 
     // Enforce Demo-only new purchases using the live TradeGrind account state.
     // The guard reads current values at click time, including after account switches.
