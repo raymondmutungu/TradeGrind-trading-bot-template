@@ -151,6 +151,21 @@ export default defineConfig({
                 from: 'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/*.smartcharts.*',
                 to: 'js/dtrader-smartcharts/[name][ext]',
             },
+            {
+                // The Flutter chart runtime is a nested directory in the package.
+                // Copy it recursively; copying only root-level *.smartcharts.* chunks
+                // leaves canvaskit.wasm, canvaskit.js and main.dart.js returning 404.
+                from: path.join(
+                    __dirname,
+                    'vendor/dtrader-template/node_modules/@deriv-com/smartcharts-champion/dist/chart'
+                ),
+                to: 'js/dtrader-smartcharts/chart',
+            },
+            {
+                // DTrader references this animation from /public/videos/fire.lottie.
+                from: path.join(__dirname, 'vendor/dtrader-template/packages/core/src/public/videos'),
+                to: 'public/videos',
+            },
             { from: path.join(__dirname, 'public') },
         ],
     },
