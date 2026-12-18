@@ -63,13 +63,21 @@ const recordPreviewTransportTrace = (
             ? { code: response.error.code, message: response.error.message }
             : undefined,
         echoRequest: response?.echo_req,
-        error: error instanceof Error ? error.message : error ? (() => {
-            try {
-                return JSON.stringify(error).slice(0, 1500);
-            } catch {
-                return String(error);
-            }
-        })() : undefined,
+        error: error
+            ? {
+                  message: error instanceof Error ? error.message : undefined,
+                  code: (error as any)?.code ?? (error as any)?.error?.code,
+                  apiError: (error as any)?.error ?? (error as any)?.response?.error,
+                  echoRequest: (error as any)?.echo_req ?? (error as any)?.response?.echo_req,
+                  details: (() => {
+                      try {
+                          return JSON.stringify(error).slice(0, 1500);
+                      } catch {
+                          return String(error);
+                      }
+                  })(),
+              }
+            : undefined,
     });
     if (trace.length > 100) trace.splice(0, trace.length - 100);
     diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ = trace;
