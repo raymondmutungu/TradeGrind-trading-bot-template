@@ -1,6 +1,37 @@
 import { createOfficialActiveSymbolsStoreAdapter } from './shared-active-symbols-adapter';
+import { isAuthorizing$ } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+
+beforeEach(() => {
+    isAuthorizing$.next(false);
+});
+
+afterEach(() => {
+    isAuthorizing$.next(false);
+});
 
 describe('official DTrader active-symbols adapter', () => {
+    it('waits for OAuth handover before requesting active symbols', async () => {
+        const symbols = [{ symbol: 'R_100' }];
+        const api = {
+            active_symbols: [] as Array<Record<string, unknown>>,
+            has_active_symbols: false,
+            getActiveSymbols: jest.fn(async () => {
+                api.active_symbols = symbols;
+                api.has_active_symbols = true;
+                return symbols;
+            }),
+        };
+        const store = createOfficialActiveSymbolsStoreAdapter(api);
+
+        isAuthorizing$.next(true);
+        const request = store.setActiveSymbols();
+        expect(api.getActiveSymbols).not.toHaveBeenCalled();
+
+        isAuthorizing$.next(false);
+        await expect(request).resolves.toBeUndefined();
+        expect(api.getActiveSymbols).toHaveBeenCalledTimes(1);
+    });
+
     it('reuses TradeGrind active symbols without fetching again', async () => {
         const symbols = [{ symbol: 'R_100', underlying_symbol: 'R_100' }];
         const api = {
