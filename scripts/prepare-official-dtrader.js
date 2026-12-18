@@ -27,6 +27,22 @@ execFileSync(npm, ['ci', '--prefix', officialRoot], {
     stdio: 'inherit',
 });
 
+// Fail the build early if the pinned SmartCharts package does not contain
+// the Flutter runtime files that the browser loads from /js/dtrader-smartcharts/chart.
+const smartChartsChartRoot = path.join(
+    officialRoot,
+    'node_modules/@deriv-com/smartcharts-champion/dist/chart'
+);
+for (const asset of [
+    'canvaskit/chromium/canvaskit.js',
+    'canvaskit/chromium/canvaskit.wasm',
+    'main.dart.js',
+]) {
+    if (!existsSync(path.join(smartChartsChartRoot, asset))) {
+        throw new Error(`Pinned SmartCharts Flutter asset is missing: chart/${asset}`);
+    }
+}
+
 
 const patchSvgComponentImport = (relativeFile, componentName, svgImport, localImport) => {
     const file = path.join(officialRoot, relativeFile);
@@ -72,6 +88,35 @@ const patchSourceText = (relativeFile, originalText, replacementText) => {
     }
 };
 
+// The official DTrader chart hook independently requests active symbols even
+// though TradeGrind already supplies the same catalogue through useActiveSymbols.
+// Run this fallback after the hook's initial fetch effect so that a stalled
+// duplicate request cannot leave the chart in its loading state.
+patchSourceText(
+    'packages/trader/src/Modules/SmartChart/Hooks/useSmartChartsAdapter.ts',
+    '    // Memoized getQuotes function',
+    `    // Use TradeGrind's already-loaded active-symbol catalogue as a fallback.
+    // The embedded chart must not remain blocked by a duplicate catalogue request.
+    React.useEffect(() => {
+        if (!Array.isArray(activeSymbols) || activeSymbols.length === 0) return;
+        const rawActiveSymbols = toJS(activeSymbols);
+        rawDataRef.current = {
+            ...rawDataRef.current,
+            rawActiveSymbols,
+        };
+        const enrichedSymbols = enrichActiveSymbols(rawActiveSymbols, rawDataRef.current.rawTradingTimes);
+        setChartData(previous => ({
+            ...previous,
+            activeSymbols: enrichedSymbols,
+            tradingTimes: previous.tradingTimes ?? {},
+        }));
+        setIsLoading(false);
+        setError(null);
+    }, [activeSymbols]);
+
+    // Memoized getQuotes function`
+);
+ 
 // SmartCharts 1.9.14 re-shows its loader when the translation language changes
 // after initial chart load. That leaves "Retrieving Chart Data..." over a chart
 // whose history request has already succeeded. Upstream removed this effect;

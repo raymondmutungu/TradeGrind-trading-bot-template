@@ -55,17 +55,29 @@ const recordPreviewTransportTrace = (
             subscribe: request.subscribe,
         },
         elapsedMs: Date.now() - startedAt,
-        ok: !error,
+        ok: !error && !response?.error,
         responseType: response?.msg_type,
         historyCount: response?.history?.prices?.length ?? response?.candles?.length ?? null,
         historyTimesCount: response?.history?.times?.length ?? null,
-        error: error instanceof Error ? error.message : error ? (() => {
-            try {
-                return JSON.stringify(error).slice(0, 1500);
-            } catch {
-                return String(error);
-            }
-        })() : undefined,
+        responseError: response?.error
+            ? { code: response.error.code, message: response.error.message }
+            : undefined,
+        echoRequest: response?.echo_req,
+        error: error
+            ? {
+                  message: error instanceof Error ? error.message : undefined,
+                  code: (error as any)?.code ?? (error as any)?.error?.code,
+                  apiError: (error as any)?.error ?? (error as any)?.response?.error,
+                  echoRequest: (error as any)?.echo_req ?? (error as any)?.response?.echo_req,
+                  details: (() => {
+                      try {
+                          return JSON.stringify(error).slice(0, 1500);
+                      } catch {
+                          return String(error);
+                      }
+                  })(),
+              }
+            : undefined,
     });
     if (trace.length > 100) trace.splice(0, trace.length - 100);
     diagnosticWindow.__TG_DTRADER_TRANSPORT_TRACE__ = trace;
@@ -321,6 +333,14 @@ export const createOfficialTraderWebSocket = () => {
     };
 
     const getContractsFor = async (symbol: string) => {
+    // DTrader briefly calls contracts_for before its selected market is ready.
+    // Do not send an empty symbol to Deriv; return the normal empty response
+    // shape and let the selector request contracts after a real symbol is chosen.
+    const normalizedSymbol = typeof symbol === 'string' ? symbol.trim() : '';
+    if (!normalizedSymbol) {
+        return { contracts_for: { available: [], non_available: [] } };
+    }
+
     await waitForAuthorizationHandover();
     const api = await waitForTradeGrindSocket();
     const storage = api.storage;
@@ -338,8 +358,8 @@ export const createOfficialTraderWebSocket = () => {
         return response;
     };
     const response = storage?.contractsFor
-        ? await storage.contractsFor(symbol)
-        : await api.send({ contracts_for: symbol });
+        ? await storage.contractsFor(normalizedSymbol)
+        : await api.send({ contracts_for: normalizedSymbol });
     return normalizeResponse(response);
 };
 
