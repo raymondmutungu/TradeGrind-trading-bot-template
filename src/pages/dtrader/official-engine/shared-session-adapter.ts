@@ -321,6 +321,14 @@ export const createOfficialTraderWebSocket = () => {
     };
 
     const getContractsFor = async (symbol: string) => {
+    // DTrader briefly calls contracts_for before its selected market is ready.
+    // Do not send an empty symbol to Deriv; return the normal empty response
+    // shape and let the selector request contracts after a real symbol is chosen.
+    const normalizedSymbol = typeof symbol === 'string' ? symbol.trim() : '';
+    if (!normalizedSymbol) {
+        return { contracts_for: { available: [], non_available: [] } };
+    }
+
     await waitForAuthorizationHandover();
     const api = await waitForTradeGrindSocket();
     const storage = api.storage;
@@ -338,8 +346,8 @@ export const createOfficialTraderWebSocket = () => {
         return response;
     };
     const response = storage?.contractsFor
-        ? await storage.contractsFor(symbol)
-        : await api.send({ contracts_for: symbol });
+        ? await storage.contractsFor(normalizedSymbol)
+        : await api.send({ contracts_for: normalizedSymbol });
     return normalizeResponse(response);
 };
 
