@@ -145,11 +145,12 @@ const OfficialDTrader = observer(() => {
                     }
                 };
                 const date = new Date().toISOString().slice(0, 10);
-                const [ping, activeSymbols, contractsFor, tradingTimes] = await Promise.all([
+                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory] = await Promise.all([
                     request('ping', { ping: 1 }),
                     request('active_symbols', { active_symbols: 'brief' }),
                     request('contracts_for', { contracts_for: '1HZ100V' }),
                     request('trading_times', { trading_times: date }),
+                    request('ticks_history', { ticks_history: '1HZ100V', count: 10, end: 'latest', style: 'ticks' }),
                 ]);
                 const symbolCount = (activeSymbols as any)?.response?.active_symbols?.length ?? 0;
                 const contractCount = (contractsFor as any)?.response?.contracts_for?.available?.length ?? 0;
@@ -159,6 +160,11 @@ const OfficialDTrader = observer(() => {
                     activeSymbols: { ok: (activeSymbols as any).ok, count: symbolCount, error: (activeSymbols as any).error },
                     contractsFor: { ok: (contractsFor as any).ok, count: contractCount, error: (contractsFor as any).error },
                     tradingTimes: { ok: (tradingTimes as any).ok, hasMarkets: Boolean((tradingTimes as any)?.response?.trading_times), error: (tradingTimes as any).error },
+                    ticksHistory: {
+                        ok: (ticksHistory as any).ok,
+                        count: (ticksHistory as any)?.response?.history?.prices?.length ?? 0,
+                        error: (ticksHistory as any).error,
+                    },
                 };
             },
         };
