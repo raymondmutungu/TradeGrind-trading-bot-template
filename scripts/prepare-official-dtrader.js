@@ -126,11 +126,27 @@ patchSourceText(
                     : typeof item.symbol === 'string'
                       ? item.symbol
                       : '';
+            // SmartCharts derives decimal_places with item.pip.toString().
+            // TradeGrind's shared active-symbol store can omit pip on some
+            // normalized catalogue entries. Preserve a real pip when present;
+            // otherwise derive it from explicit decimal_places, with a
+            // conservative two-decimal fallback for incomplete metadata.
+            const sourcePip = Number(item.pip);
+            const sourceDecimalPlaces = Number(item.decimal_places);
+            const pip =
+                Number.isFinite(sourcePip) && sourcePip > 0
+                    ? sourcePip
+                    : Number.isInteger(sourceDecimalPlaces) &&
+                        sourceDecimalPlaces >= 0 &&
+                        sourceDecimalPlaces <= 12
+                      ? Number((10 ** -sourceDecimalPlaces).toFixed(12))
+                      : 0.01;
             return {
                 ...item,
                 market_display_name: marketName,
                 submarket_display_name: submarketName,
                 display_name: displayName,
+                pip,
             };
         });
         setChartData(previous => ({
