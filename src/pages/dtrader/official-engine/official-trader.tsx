@@ -144,13 +144,29 @@ const OfficialDTrader = observer(() => {
                         if (timeoutId) clearTimeout(timeoutId);
                     }
                 };
+                const requestStorage = async (label: string, payload: Record<string, unknown>) => {
+                    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                    try {
+                        if (!api.storage?.send) return { ok: false, error: 'api.storage.send is unavailable' };
+                        const timeout = new Promise((_, reject) => {
+                            timeoutId = setTimeout(() => reject(new Error(label + ' timed out after 8 seconds')), 8000);
+                        });
+                        const response = await Promise.race([api.storage.send(payload), timeout]);
+                        return { ok: true, response };
+                    } catch (error) {
+                        return { ok: false, error: error instanceof Error ? error.message : String(error) };
+                    } finally {
+                        if (timeoutId) clearTimeout(timeoutId);
+                    }
+                };
                 const date = new Date().toISOString().slice(0, 10);
-                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory] = await Promise.all([
+                const [ping, activeSymbols, contractsFor, tradingTimes, ticksHistory, storageTicksHistory] = await Promise.all([
                     request('ping', { ping: 1 }),
                     request('active_symbols', { active_symbols: 'brief' }),
                     request('contracts_for', { contracts_for: '1HZ100V' }),
                     request('trading_times', { trading_times: date }),
                     request('ticks_history', { ticks_history: '1HZ100V', count: 10, end: 'latest', style: 'ticks' }),
+                    requestStorage('storage ticks_history', { ticks_history: '1HZ100V', count: 10, end: 'latest', style: 'ticks' }),
                 ]);
                 const symbolCount = (activeSymbols as any)?.response?.active_symbols?.length ?? 0;
                 const contractCount = (contractsFor as any)?.response?.contracts_for?.available?.length ?? 0;
@@ -164,6 +180,11 @@ const OfficialDTrader = observer(() => {
                         ok: (ticksHistory as any).ok,
                         count: (ticksHistory as any)?.response?.history?.prices?.length ?? 0,
                         error: (ticksHistory as any).error,
+                    },
+                    storageTicksHistory: {
+                        ok: (storageTicksHistory as any).ok,
+                        count: (storageTicksHistory as any)?.response?.history?.prices?.length ?? 0,
+                        error: (storageTicksHistory as any).error,
                     },
                 };
             },
