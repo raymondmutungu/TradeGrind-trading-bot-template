@@ -105,6 +105,9 @@ class APIBase {
         // connection, leaving DTrader with a timed-out catalogue request.
         void this.handleTokenExchangeIfNeeded()
             .catch(error => {
+                // If OAuth/session discovery fails, release the public market
+                // data path rather than leaving DTrader waiting indefinitely.
+                setIsAuthorizing(false);
                 console.warn('[APIBase] Account-session handover did not complete before market-data initialization:', error);
             })
             .finally(async () => {
@@ -203,6 +206,9 @@ class APIBase {
     }
 
     private async initialize(force_create_connection = false) {
+        // Hold DTrader requests until this new socket has completed its
+        // public/authenticated session handover.
+        setIsAuthorizing(true);
         this.toggleRunButton(true);
 
         if (this.api) {
