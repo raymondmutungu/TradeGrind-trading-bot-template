@@ -219,10 +219,10 @@ describe('official DTrader shared-session adapter', () => {
         expect(onReconnect).toHaveBeenCalledTimes(1);
     });
 
-    it('fails closed when no TradeGrind session is connected', () => {
+    it('fails closed when no TradeGrind session is connected', async () => {
         api_base.api = null;
         const ws = createOfficialTraderWebSocket();
 
-        expect(() => ws.send({ balance: 1 })).toThrow('TradeGrind Deriv session is not connected.');
+        await expect(ws.send({ balance: 1 })).rejects.toThrow('TradeGrind Deriv session is not connected.');
     });
 });
