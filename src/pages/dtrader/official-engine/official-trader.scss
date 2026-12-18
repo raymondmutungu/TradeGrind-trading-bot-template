@@ -42,3 +42,54 @@
     padding: 2rem;
     text-align: center;
 }
+
+
+// SmartCharts' Flutter canvas needs a bounded viewport. Without an explicit
+// height on the official trader grid, the embedded Flutter view can measure
+// against an unbounded parent and expand to ~100,000px, leaving the chart
+// permanently covered by its loading layer. Keep the official chart engine;
+// constrain only its host layout.
+.tg-official-dtrader {
+    .trade__grid {
+        height: clamp(520px, calc(100vh - 260px), 760px);
+        min-height: 520px;
+        min-width: 0;
+    }
+
+    .trade__chart-tooltip,
+    .trade__chart,
+    .smartcharts,
+    .smartcharts-desktop,
+    .cq-context,
+    .cq-chart-control-bottom,
+    .ciq-chart-area,
+    .ciq-chart,
+    .chartContainer,
+    .flutter-chart,
+    flutter-view {
+        height: 100% !important;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    .trade__chart-tooltip,
+    .trade__chart,
+    .smartcharts,
+    .chartContainer,
+    .flutter-chart {
+        width: 100%;
+    }
+
+    .chartContainer {
+        overflow: hidden;
+    }
+}
+
+@media (max-width: 768px) {
+    .tg-official-dtrader {
+        .trade__grid {
+            height: clamp(360px, calc(100svh - 300px), 540px);
+            min-height: 360px;
+        }
+    }
+}
